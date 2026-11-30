@@ -41,6 +41,7 @@ STEPS = [
     "forecast/model_calibration.py",
     "forecast/model_recalibration.py",
     "forecast/model_family_check.py",
+    "measure/window_sensitivity.py",  # added 2026-11-30, about 6 minutes
     "section301/sec301_benchmark.py",
     "section301/sec301_transfer_test.py",
     "slides/fig_stacked.py",

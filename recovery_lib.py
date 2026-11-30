@@ -51,9 +51,11 @@ def build_stack(raw, products, target, b, m_cap, excl=None, k_lo=-18, k_hi=18):
     return full
 
 
-def categorize(d, H, b_of, last_m, fall=FALL):
+def categorize(d, H, b_of, last_m, fall=FALL, window=(-18, -13)):
     """Per (sid, hs8): pre-case share, fall month, recovery month and outcome category by k = H.
-    d needs sid, hs8, k, m, value, treated. Late window for "exited" is the last six months."""
+    d needs sid, hs8, k, m, value, treated. Late window for "exited" is the last six months.
+    window: the months k whose average share is the pre-case level (both ends included); the
+    default is the one used throughout, other values only by measure/window_sensitivity.py."""
     tot = d.groupby(["sid", "hs8", "k"]).value.sum()
     tg = d[d.treated].groupby(["sid", "hs8", "k"]).value.sum()
     sh = (tg.reindex(tot.index).fillna(0.0) / tot).where(tot > 0).rename("share").reset_index()
@@ -63,7 +65,7 @@ def categorize(d, H, b_of, last_m, fall=FALL):
         # put the path on calendar months: a month with no trade from any country in the panel
         # has no defined share, so it is missing, and the 3-month average needs 3 real months
         g = g.reindex(range(int(g.index.min()), int(g.index.max()) + 1))
-        bench = g.loc[-18:-13].mean()
+        bench = g.loc[window[0]:window[1]].mean()
         if not np.isfinite(bench) or bench <= 0:
             continue
         sm = g.rolling(3, min_periods=3).mean()

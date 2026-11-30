@@ -35,12 +35,12 @@ From the repository root. Raw caches are git-ignored and rebuilt by the first st
 4. `events/itc_check.py`, `events/itc_audit.py`, `measure/itc_compare.py`: final ITC outcomes and the order against no-injury split.
 5. `measure/recovery_benchmark.py --fall 0.2` (also 0.1, 0.3), `measure/recovery_by_final_stage.py`: the four outcomes.
 6. `events/build_release_calendar.py` (Census release date of each data month, from ALFRED), `measure/build_decision_stacks.py`: decision-time panels (only rivals and products known by the first preliminary, exact dates).
-7. `forecast/prediction_test.py`, `forecast/prediction_stage2.py`, `forecast/prediction_landmark.py`, `forecast/calibrated_lookup.py`, `forecast/decision_value.py`, `forecast/review_queue.py`: the forecasts, their evaluation and the month-4 review queue; then the methodology study: `forecast/feature_ladder.py`, `forecast/review_queue_curves.py`, `forecast/model_explain.py`, `forecast/model_calibration.py`, `forecast/model_recalibration.py`. `frozen_forecast.py` made the frozen forecast on 2026-11-15 and must not be rerun over it; `frozen_forecast_check.py` scores it as outcomes arrive.
+7. `forecast/prediction_test.py`, `forecast/prediction_stage2.py`, `forecast/prediction_landmark.py`, `forecast/calibrated_lookup.py`, `forecast/decision_value.py`, `forecast/review_queue.py`: the forecasts, their evaluation and the month-4 review queue; then the methodology study: `forecast/feature_ladder.py`, `forecast/review_queue_curves.py`, `forecast/model_explain.py`, `forecast/model_calibration.py`, `forecast/model_recalibration.py`, `forecast/model_family_check.py`, `measure/window_sensitivity.py` (the pre-duty window, exploratory). `frozen_forecast.py` made the frozen forecast on 2026-11-15 and must not be rerun over it; `frozen_forecast_check.py` scores it as outcomes arrive.
 8. `events/build_301_lists.py`, `section301/sec301_benchmark.py`, `section301/sec301_transfer_test.py`: Section 301.
 9. `measure/coverage_share.py`, `data/copper_split.py`: coverage and copper.
 10. `slides/fig_stacked.py`, `slides/fig_sankey.py`, `build_final_report.py`, `slides/build_deck2b.py`, `slides/build_deck_final.py`: figures, report PDF, decks.
 
-Checks: `python3 -m pytest tests -q` (74 tests: timing rules, headline and table numbers, the November 2026 fixes, critical-circumstances side notices and findings, the review queue, the methodology study, the report's Appendix K; the panel-based ones skip if the
+Checks: `python3 -m pytest tests -q` (78 tests: timing rules, headline and table numbers, the November 2026 fixes, critical-circumstances side notices and findings, the review queue, the methodology study, the report's Appendix K, the pre-duty window check; the panel-based ones skip if the
 ignored parquet files are absent). One of them was confirmed to fail on the hindsight panels, so it
 does detect the leak it guards against.
 
