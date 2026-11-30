@@ -1,13 +1,17 @@
-"""Two figures for the final presentation (December 2026), in the style of slides/fig_talk.py.
+"""Figures for the final presentation (December 2026), in the style of slides/fig_talk.py.
 
 f1_label_sketch: an illustration (not data) of how a decline is labeled: the before level, the fall
 line, the month-4 forecast and the month-18 outcome, with one path that recovers and one that does not.
 f2_outcomes: the outcomes by month 18, real cases against the fake date, with the same three labels in
 the same order on both bars (Kylie Bemis found the Presentation 2 version, t5_outcomes, confusing).
+f3_taiwan and f4_two_orders: t6_taiwan_later and t9_two_orders redrawn with the deck's words, "before
+level" for the pre-duty share (the talk figures say "earlier level"); same data, same checks.
 t5_outcomes and the other talk figures are unchanged.
 
-Reads:  results/recovery_benchmark_fall20.csv
-Writes: slides/fig/f1_label_sketch.png, slides/fig/f2_outcomes.png
+Reads:  results/recovery_benchmark_fall20.csv, panel/adcvd_stacks_decision.parquet,
+        recovery_pairs_decision_fall20.csv, results/review_queue_watchlist.csv
+Writes: slides/fig/f1_label_sketch.png, slides/fig/f2_outcomes.png, slides/fig/f3_taiwan.png,
+        slides/fig/f4_two_orders.png
 Run:    python3 slides/fig_final.py      (from the repo root)
 """
 import matplotlib
@@ -99,3 +103,71 @@ for sp in ["left", "bottom"]:
     ax.spines[sp].set_visible(False)
 ax.tick_params(left=False)
 save(fig, "f2_outcomes")
+
+# ---------------------------------------------------------------- f3: Taiwan, what was seen and what came later
+SID, HS8, MONTH, SEEN = 468, "39073000", "2025-01", 2
+d = pd.read_parquet("panel/adcvd_stacks_decision.parquet")
+d = d[(d.sid == SID) & (d.hs8.astype(str).str.zfill(8) == HS8)]
+tot = d.groupby("k").value.sum()
+tw = d[d.treated].groupby("k").value.sum().reindex(tot.index, fill_value=0)
+avg3 = (tw / tot).reindex(range(-18, 19)).rolling(3, min_periods=3).mean()
+pairs = pd.read_csv("recovery_pairs_decision_fall20.csv", dtype={"hs8": str})
+pairs["hs8"] = pairs.hs8.str.zfill(8)
+pr = pairs[(pairs.sid == SID) & (pairs.hs8 == HS8)].iloc[0]
+rel = 100 * avg3 / pr.bench
+assert pd.isna(pr.rec_at) and round(rel[SEEN]) == 42 and round(rel[18]) == 26
+
+fig, ax = plt.subplots(figsize=(12, 4.6))
+ax.axhline(100, color=GREY, lw=1.4, ls=":")
+ax.text(3, 104, "before level", color=GREY, fontsize=18)
+ax.axvline(0, color=INK, ls="--", lw=1.6)
+ax.text(-0.4, 136, "duty starts", ha="right", va="top", fontsize=18, fontweight="600")
+ax.plot(rel.loc[:SEEN].index, rel.loc[:SEEN], color=RED, lw=3.4)
+ax.plot([SEEN], [rel[SEEN]], "o", color=RED, ms=11)
+ax.plot(rel.loc[SEEN:].index, rel.loc[SEEN:], color=GREY, lw=3, ls="--")
+ax.plot([18], [rel[18]], "o", color=INK, ms=11)
+ax.annotate(f"Jan 2025, what the\nanalyst saw: {rel[SEEN]:.0f}%", (SEEN, rel[SEEN]), xytext=(-17.5, 30),
+            textcoords="data", color=RED, fontweight="600", fontsize=18,
+            arrowprops=dict(arrowstyle="-", color=RED, lw=1))
+ax.annotate(f"month 18, March 2026:\n{rel[18]:.0f}%, not recovered", (18, rel[18]), xytext=(-20, 40),
+            textcoords="offset points", ha="right", va="bottom", fontweight="600", fontsize=18,
+            arrowprops=dict(arrowstyle="-", color=INK, lw=1))
+ax.text(10, 126, "published later", color=GREY, ha="center", fontsize=18, fontweight="600")
+ax.set_xlim(-18.5, 18.5)
+ax.set_ylim(0, 140)
+ax.set_xticks([-18, -12, -6, 0, 6, 12, 18])
+ax.set_xlabel("months from the duty (0 = Sep 2024)")
+ax.set_ylabel("Taiwan's share, % of\nits before level")
+ax.grid(axis="y", color="#E3E5E8", lw=1)
+ax.set_axisbelow(True)
+save(fig, "f3_taiwan")
+
+# ---------------------------------------------------------------- f4: January 2025's list, two ways to pick 7
+w = pd.read_csv("results/review_queue_watchlist.csv", dtype={"hs8": str})
+w["hs8"] = w.hs8.str.zfill(8)
+jl = w[w.decision_month == MONTH].reset_index(drop=True)
+jl["now"] = 100 * jl.latest_vs_pre
+assert len(jl) == 36 and (jl.now == 0).sum() == 10 and (jl.now > 120).sum() == 1
+CAP = 112
+xx = np.minimum(jl.now, CAP)
+t_ = jl[(jl.sid == SID) & (jl.hs8 == HS8)].index[0]
+fig, ax = plt.subplots(figsize=(11, 4.7))
+top7 = jl["rank"] <= 7
+down = jl.remained_down == 1
+for m_, face in [(down, INK), (~down, "white")]:
+    ax.scatter(xx[m_], 100 * jl.p_not_recovered[m_], s=140, facecolor=face, edgecolor=INK, lw=1.6, zorder=3)
+ax.scatter(xx[top7], 100 * jl.p_not_recovered[top7], s=420, facecolor="none", edgecolor=RED, lw=2.4, zorder=4)
+ax.axvspan(-4, 4, color=GREY, alpha=0.12, lw=0)
+ax.text(64, 99, "red rings: the model's top 7", color=RED, fontsize=16, fontweight="600", va="top")
+ax.text(CAP, 100 * jl.p_not_recovered[jl.now > 120].iloc[0] + 4, "279%", color=GREY, fontsize=12, ha="center")
+ax.text(5.5, 4, "biggest drop first\npicks from here", color=GREY, fontsize=15, fontweight="600", va="bottom")
+ax.annotate("Taiwan", (xx[t_], 100 * jl.p_not_recovered[t_]), xytext=(52, 70), color=RED, fontsize=16,
+            fontweight="600", arrowprops=dict(arrowstyle="-", color=RED, lw=1))
+ax.set_xlim(-6, 118)
+ax.set_ylim(0, 101)
+ax.set_xticks([0, 25, 50, 75, 100])
+ax.set_xlabel("share now, % of its before level (100 = no change)")
+ax.set_ylabel("model's chance it\ndoes not recover, %")
+ax.grid(axis="y", color="#E3E5E8", lw=1)
+ax.set_axisbelow(True)
+save(fig, "f4_two_orders")

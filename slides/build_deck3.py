@@ -12,12 +12,14 @@ Reads:  slides/fig/ (run slides/fig_talk.py and slides/fig_final.py first), resu
         results/recovery_benchmark_fall20.csv, results/model_family_check.csv, results/feature_ladder.csv,
         results/model_importance.csv, results/model_recalibration.csv, results/window_sensitivity.csv,
         frozen_forecast.csv (read only)
+        slides/P3_SCRIPT.md (the speaker notes)
 Writes: slides/Mandadi_Khalsa_Presentation3.pptx
 Run:    python3 slides/build_deck3.py
 """
 import os
 import sys
 
+import numpy as np
 import pandas as pd
 from PIL import Image
 from pptx import Presentation
@@ -42,6 +44,7 @@ X0, CW = 0.75, 11.83
 Y_FOOT, Y_RULE, Y_HEAD, Y_BODY, Y_TAKE = 0.32, 0.74, 0.92, 2.15, 6.40
 SECTIONS = ["INTRODUCTION", "METHODS", "RESULTS", "DISCUSSION"]
 OUT = "slides/Mandadi_Khalsa_Presentation3.pptx"
+SCRIPT = "slides/P3_SCRIPT.md"
 
 prs = Presentation()
 prs.slide_width, prs.slide_height = Inches(W), Inches(H)
@@ -98,14 +101,14 @@ def chrome(s, section=None, names=True):
     rule(s, Y_RULE)
 
 
-def slide(title, section, notes):
-    """A slide with its section marker and a sentence title of at most two lines."""
+def slide(title, section):
+    """A slide with its section marker and a sentence title of at most two lines; its notes come from
+    slides/P3_SCRIPT.md (see the end of the main talk)."""
     if len(title) > 108:
         raise SystemExit(f"title is {len(title)} characters, over two lines at 26pt: {title!r}")
     s = prs.slides.add_slide(BLANK)
     chrome(s, section)
     txt(s, title, X0, Y_HEAD, CW, 1.05, 26, bold=True, spacing=0.95)
-    s.notes_slide.notes_text_frame.text = notes
     return s
 
 
@@ -220,6 +223,8 @@ main = ev[ev.weighting == "relationship"].set_index("ranking")
 P_MOD, P_DROP, P_RAND = (main.value[k] for k in ["forecast (boosting)", "latest share", "historical rate"])
 LEAD = main.loc["forecast (boosting)"]
 assert (pct(P_MOD), pct(P_DROP), pct(P_RAND)) == ("82%", "70%", "62%")
+assert (round(100 * (1 - P_DROP), 1), round(100 * (1 - P_MOD), 1), round(1 - (1 - P_MOD) / (1 - P_DROP), 1)) == \
+    (29.7, 17.7, 0.4)  # wasted checks, P3_SCRIPT.md slide 16
 assert (round(100 * LEAD["diff_vs_latest share"], 1), round(100 * LEAD["lo_vs_latest share"], 1),
         round(100 * LEAD["hi_vs_latest share"], 1)) == (12.0, 3.9, 15.7)
 cap = pd.read_csv("results/review_queue_capacity.csv").query("L == 4 and capacity == 0.2")
@@ -227,6 +232,13 @@ cap = cap.set_index("ranking")
 assert (int(cap.relationships.iloc[0]), int(cap.cases.iloc[0])) == (936, 198)
 CHECKS = 0.2 * int(cap.relationships.iloc[0])  # one fifth of each list, summed over the 44 lists (report 3.4)
 assert round(CHECKS) == 187
+# the same finds by biggest drop first: the number of checks at which its found count reaches the model's
+# at one in five, interpolated between the checking shares in review_queue_capacity.csv
+_f = pd.read_csv("results/review_queue_capacity.csv").query("L == 4 and ranking == 'latest share'")
+_f = _f.assign(found=_f.capacity * int(cap.relationships.iloc[0]) * _f.precision).sort_values("capacity")
+DROP_CHECKS = np.interp(CHECKS * P_MOD, _f.found, _f.capacity * int(cap.relationships.iloc[0]))
+FEWER = DROP_CHECKS - CHECKS
+assert (round(DROP_CHECKS), round(FEWER, -1)) == (217, 30), (DROP_CHECKS, FEWER)
 assert (round(CHECKS * P_MOD), round(CHECKS * P_DROP)) == (154, 132)
 
 # checks (Table 2)
@@ -242,17 +254,17 @@ assert win.report_window.sum() == 1 and (win.lead_lo > 0).all()
 cpc = pd.read_csv("results/review_queue_capacity.csv").query("L == 4 and ranking == 'forecast (boosting)'")
 assert len(cpc) == 10 and (cpc.vs_latest_lo > 0).all()
 CHECK_ROWS = [
-    ["Main result: month 4, top fifth of each list", pct(P_MOD), pct(P_DROP)],
-    ["Without the largest case (aluminum extrusions, about half the entries)",
+    ["Main result: month 4, top fifth", pct(P_MOD), pct(P_DROP)],
+    ["Without the largest case (aluminum extrusions)",
      pct(alu["forecast (boosting)"]), pct(alu["latest share"])],
-    ["Forecast at month 6 instead of month 4", pct(cp[(6, "forecast (boosting)")]), pct(cp[(6, "latest share")])],
-    ["Forecast at month 8 instead of month 4", pct(cp[(8, "forecast (boosting)")]), pct(cp[(8, "latest share")])],
-    ["Four kinds of model: boosting, random forest, logistic regression, elastic net",
+    ["Month 6 instead of month 4", pct(cp[(6, "forecast (boosting)")]), pct(cp[(6, "latest share")])],
+    ["Month 8 instead of month 4", pct(cp[(8, "forecast (boosting)")]), pct(cp[(8, "latest share")])],
+    ["Four kinds of model",
      f"{100 * FAM_ALL.min():.0f} to {pct(FAM_ALL.max())}", pct(fam.precision["latest share"])],
-    ["Before level from months 18-13 moved as late as 12-7 before the duty",
+    ["Before level moved as late as 12 to 7 months before",
      f"{100 * win.precision_model.min():.0f} to {pct(win.precision_model.max())}",
      f"{100 * win.precision_latest_share.min():.0f} to {pct(win.precision_latest_share.max())}"],
-    ["Checking 5% to 50% of each list instead of one fifth", "always ahead", "(Fig. 8)"],
+    ["Checking 5% to 50% of each list", "always ahead", ""],
 ]
 assert [r[1:] for r in CHECK_ROWS[:6]] == [["82%", "70%"], ["89%", "77%"], ["88%", "76%"], ["89%", "81%"],
                                            ["81 to 84%", "70%"], ["77 to 82%", "64 to 70%"]], CHECK_ROWS
@@ -298,144 +310,62 @@ txt(s, "Rahul Reddy Mandadi   +   Raunaksingh Khalsa", X0, 4.15, CW, 0.5, 20, bo
 txt(s, "DS 5500 Data Science Capstone   |   Final presentation   |   December 2026", X0, 4.67, CW, 0.5, 15,
     color=GREY)
 txt(s, "github.com/rahul-mandadi/tariff-rush", X0, Y_TAKE, CW, 0.4, 15, bold=True, color=RED)
-s.notes_slide.notes_text_frame.text = (
-    "TIMING: 15 minutes. Rahul: slides 1 to 8, the introduction and the first half of the methods (about 7 "
-    "minutes). Raunak: slides 9 to 18, the model and the test, the results and the discussion (about 8 "
-    "minutes). Backup slides follow slide 18.\n\n"
-    "RAHUL: Hi everyone, we're Rahul and Raunak. Our project is called Borrowed or Real. When the U.S. puts a "
-    "duty on a product from one country, imports from that country usually fall. We ask which of those "
-    "declines last, and how an analyst can tell early which ones to check first.")
 
 # ================================================================ INTRODUCTION
 # ---------------------------------------------------------------- 2 the tariff primer
-s = slide("A trade duty is a tax on one product from one country, paid by the U.S. importer", 1, (
-    "RAHUL: First, what a trade duty is, because everything else builds on it.\n\n"
-    "What it is for. U.S. producers ask for it when a foreign product is sold here below a fair price. That's "
-    "an antidumping duty. Or when a foreign government subsidizes it. That's a countervailing duty.\n\n"
-    "Who pays. The U.S. importer, not the foreign seller. Once the duty starts, the importer pays a deposit "
-    "at the border. Months later the U.S. International Trade Commission votes on whether U.S. producers "
-    "were hurt. If yes, the duty stays. If no, it is lifted and deposits are refunded.\n\n"
-    "What it does. That country's product now costs more here, so buyers may switch to another country.\n\n"
-    "And here's what makes it useful for us. Only one country is taxed. Other countries keep selling the "
-    "same product, untaxed. That gives us a comparison.\n\n"
-    "If asked about the 2025 tariffs on almost every country: those tax everyone at once, so there is no "
-    "untaxed country to compare with. That's why we study these narrower duties."))
+s = slide("A trade duty is a tax on one product from one country, paid by the U.S. importer", 1)
 boxes(s, [
-    ("What it is for", "U.S. producers ask for it when a product is sold here **below a fair price** "
-                       "(antidumping) or **subsidized by a foreign government** (countervailing)."),
-    ("Who pays", "The **U.S. importer**, as a deposit at the border. Months later the U.S. International Trade "
-                 "Commission votes: if U.S. producers were hurt, the duty stays; if not, it is lifted."),
-    ("What it does", "That country's product costs more here, so **buyers may switch** to another country. "
-                     "Other countries keep selling the same product, untaxed."),
-], height=3.55)
-caption(s, "Example: a duty on mattresses from Vietnam. Mattresses from other countries are not taxed, so "
-           "they show what would have happened without the duty.")
+    ("What it is for", "Protects U.S. producers from goods sold **below a fair price**, or **subsidized** by a foreign government."),
+    ("Who pays", "The **U.S. importer**, at the border. A U.S. agency later votes on whether it stays."),
+    ("What it does", "That country's product costs more, so **buyers may switch**. Other countries stay untaxed."),
+], height=3.0, size=20)
+caption(s, "Example: a duty on mattresses from Vietnam. Mattresses from other countries are not taxed.")
 
 # ---------------------------------------------------------------- 3 copper
 s = slide("When the U.S. taxed copper products in 2025, total imports came back but the taxed products did not",
-          1, (
-    "RAHUL: Here's the example that got us started. Copper.\n\n"
-    "In August 2025 the U.S. put a 50 percent tariff on some copper products. Total copper imports fell, "
-    "then came back. So it looked like a passing dip. Borrowed.\n\n"
-    "But look at what the tariff actually taxed. In red: wire, tubes and sheets. They fell from about 49 "
-    "thousand tonnes a month to about 27, and stayed there. In grey: refined copper, which was not taxed. "
-    "That's what came back.\n\n"
-    "So the total hid the real story. For a buyer of copper wire, the rebound was misleading. Lesson one: "
-    "follow the exact products a duty names.\n\n"
-    "And one example proves very little. So we turned to hundreds of past duty cases.\n\n"
-    "If asked why copper is not in the analysis: its tariff taxed every country, so there's no untaxed "
-    "country to compare with."))
+          1)
 picture(s, "t2_copper_split.png")
 caption(s, "**Fig. 1.** U.S. copper imports, thousand tonnes a month. Red: products taxed from August 2025 "
            "(wire, tubes, sheets). Grey: refined copper, not taxed.")
 
 # ---------------------------------------------------------------- 4 the domain problem
-s = slide("The domain problem: an importer's analyst must decide early whether a country's decline will last", 1, (
-    "RAHUL: So who cares whether a decline lasts? Picture an analyst at a U.S. importer.\n\n"
-    "They watch the products their company buys. When a duty hits one of them, imports from that country "
-    "fall. The analyst has two choices: check now, or wait.\n\n"
-    "What does check mean? Look into the company's own supply of that product from that country. Are our "
-    "own shipments slowing too? And if so, start lining up another supplier.\n\n"
-    "Why early? Approving a new supplier can take up to 18 months, buyers tell the trade commission. So "
-    "waiting to see how it turns out is too late.\n\n"
-    "And there are many declines each month, and time to check only a few.\n\n"
-    "The stakes: these duties cover up to about 17 billion dollars of imports a year. A typical case, "
-    "about 90 million.\n\n"
-    "If asked where the 17 billion comes from: imports from the named country in the named products in the "
-    "12 months before each duty, 2016 to 2025. It's an upper bound, because a product code can include "
-    "goods the duty exempts, and it leaves out one very broad 2024 aluminum case."))
+s = slide("The domain problem: an importer must decide early whether a drop in imports from one country will last", 1)
 bullets(s, [
-    "**Who:** an analyst at a U.S. importer, watching the products the company buys from countries hit by duties.",
-    "**The decision:** check a decline now, or wait. Check means: look into the company's own supply of that "
-    "product from that country, and start lining up another supplier if needed.",
-    "**Why early:** approving a new supplier can take up to 18 months, so waiting for the answer is too late.",
-    "**The limit:** many declines each month, time to check only a few.",
-], size=19, step=0.78)
-caption(s, "Stakes: these duties cover up to about $17 billion of U.S. imports a year (2016 to 2025, an upper "
-           "bound), about $90 million for a typical case.")
+    "**Who:** an analyst at a U.S. importer.",
+    "**The decision:** check a drop now, or wait.",
+    "**Check means:** are our own shipments from that country slowing? Line up another supplier?",
+    "**Why early:** approving a new supplier can take up to 18 months.",
+    "**The limit:** in January 2025, 36 declines and time for about 7 checks. Which 7?",
+], size=22, step=0.72)
+caption(s, "Duties like these cover up to about $17 billion of U.S. imports a year (2016 to 2025, an upper bound).")
 
 # ---------------------------------------------------------------- 5 the data science problem
-s = slide("The data science problem: at month 4, predict whether a decline will still be unrecovered at month 18",
-          1, (
-    "RAHUL: That gives us the data science problem.\n\n"
-    "It's a prediction for a decision. A yes-or-no classification: four months after the duty, will this "
-    "decline still not have recovered at month 18? We use only public data that was out by month 4. The "
-    "model gives each decline a chance that it lasts.\n\n"
-    "The chances rank each month's list, and the analyst checks the top.\n\n"
-    "So we judge it the way the analyst would: precision in the top fifth. Of the declines checked, how "
-    "many really lasted?\n\n"
-    "Why not accuracy? About 62 percent of these declines last anyway. A model that always says 'it lasts' "
-    "would be 62 percent accurate and useless: it tells the analyst nothing about where to start. A high "
-    "accuracy number can hide that. Precision at the top of the list is what the analyst actually gets."))
+s = slide("The data science problem: four months after a duty, predict which drops will still be there at month 18",
+          1)
 bullets(s, [
-    "**What kind of problem:** a yes-or-no classification made for a decision. At month 4, from public data "
-    "only: will this decline still not have recovered at month 18?",
-    "**What the model gives:** a chance that each decline lasts. The chances rank each month's list.",
-    "**How we score it:** precision in the top fifth. Of the declines the analyst checks, how many really lasted?",
-    f"**Why not accuracy:** about {pct(P_RAND)} of these declines last anyway. \"It always lasts\" is "
-    f"{pct(P_RAND)} accurate and says nothing about where to start.",
-], size=19, step=0.78)
+    "**The problem:** a yes-or-no classification, made at month 4 from public data.",
+    "**The output:** each decline's chance of not recovering by month 18. The chances rank the list.",
+    "**The score:** precision. Of the declines checked, the share that really lasted.",
+    f"**Not accuracy:** {pct(P_RAND)} last anyway, so \"it always lasts\" is {pct(P_RAND)} accurate, and useless.",
+], size=22, step=0.82)
 caption(s, "Borrowed: the decline passes. Real: the country has not recovered by month 18.")
 
 # ================================================================ METHODS
 # ---------------------------------------------------------------- 6 what we predict
-s = slide("What we predict: whether a country's lost share will still not have recovered 18 months after the duty",
-          2, (
-    "RAHUL: Now the methods, in the order you'd ask about them. First: what exactly are we predicting?\n\n"
-    "This is an illustration, not real data. We follow the country's share: its part of that product's U.S. "
-    "imports, as a three-month average.\n\n"
-    "The before level, 100 here, is its average share 18 to 13 months before the duty. A typical case opens "
-    "about four and a half months before its duty, so that level comes from before anyone knew about the "
-    "case.\n\n"
-    "Fell: within six months of the duty, below 80 percent of that level. More than a fifth down.\n\n"
-    "Recovered: back at or above the before level, three months in a row, by month 18. One good month "
-    "doesn't count.\n\n"
-    "The forecast is made at month 4. The answer is known at month 18.\n\n"
-    "Why 18 months? It's the longest supplier approval buyers report. And few countries come back late: of "
-    "those that fell, 23 percent recovered within a year and 25 percent within 18 months.\n\n"
-    "If asked whether the result depends on those before months: we moved them as late as 12 to 7 months "
-    "before. More than half still lasted, 54 to 57 percent (Table 2, and backup)."))
+s = slide("How we decide a drop lasted: below 80% of its before level, and not back for 3 months running by month 18",
+          2)
 picture(s, "f1_label_sketch.png")
-caption(s, "**Fig. 2.** An illustration, not data. Share: the country's part of the product's U.S. imports, "
-           "3-month average. Fell: below 80% of the before level within 6 months. Recovered: back to it 3 "
-           "months in a row by month 18.")
+caption(s, "**Fig. 2.** An illustration, not data. Share: the country's part of U.S. imports of that product. "
+           "Before level: its average share 18 to 13 months before the duty. Why 18 months: the longest supplier "
+           "approval buyers report.")
 
 # ---------------------------------------------------------------- 7 the data
 s = slide("The data: 502 duty cases from government notices, matched to 15.9 million monthly U.S. import records",
-          2, (
-    "RAHUL: Second: from what data?\n\n"
-    "Two public sources. The Federal Register, the government's daily journal, where every duty decision is "
-    "published. We found 10,730 notices since 2015. Most are reviews of old duties. We kept the 687 that start "
-    "a new duty, which make 502 cases: one country and one investigation each.\n\n"
-    "And Census import records: each product, by its 8-digit code, from each country, each month, January "
-    "2015 to August 2026. 15.9 million rows. The notices list the product codes, so we can match them.\n\n"
-    "Of the 502, 381 cases have trade before the duty, at least one rival country, and 18 months after.\n\n"
-    "If asked how the matching was checked: 919 of the 935 product codes in the kept notices appear in the "
-    "Census data."))
+          2)
 STEPS = [("10,730", "Federal Register duty notices, 2015 to 2026"),
          ("687", "notices that start a new duty"),
          ("502", "cases: one country in one investigation"),
-         ("381", "cases with trade before, a rival, and 18 months after")]
+         ("381", "cases with a rival and 18 months of data after the duty")]
 assert (len(ep), months[0], months[-1]) == (502, "2015-01", "2026-08")
 gap_, bh_ = 0.45, 2.05
 bw_ = (CW - gap_ * 3) / 4
@@ -451,84 +381,39 @@ for i, (num, lab) in enumerate(STEPS):
     if i < 3:
         txt(s, "\u2192", bx + bw_, Y_BODY + bh_ / 2 - 0.3, gap_, 0.5, 24, color=GREY, align=PP_ALIGN.CENTER)
 bullets(s, [
-    "**Notices:** most of the 10,730 review duties already in place. We kept the decisions that start a new "
-    "duty and read their product codes.",
-    "**Imports:** 15.9 million Census records: each product (8-digit code) from each country, each month, "
-    "January 2015 to August 2026.",
-], top=4.5, size=18, step=0.62)
-caption(s, "**Fig. 3.** From notices to cases. Each notice's product codes are matched to the Census records for "
-           "that country (919 of the 935 codes appear). Every step: backup Fig. B2.")
+    "**Notices:** the Federal Register, the government's daily journal. We kept those that start a new duty.",
+    "**Imports:** 15.9 million Census records, by product (8-digit code), country and month, 2015 to 2026.",
+], top=4.55, size=18, step=0.6)
+caption(s, "**Fig. 3.** From notices to cases, matched by product code. Every step: backup Fig. B2.")
 
 # ---------------------------------------------------------------- 8 rivals and the fake date
 s = slide("To separate the duty from everything else, we compare each country with its rivals and test a fake date",
-          2, (
-    "RAHUL: Third: is a drop really the duty's doing?\n\n"
-    "Lots of things move imports: prices, U.S. demand, a recession. So we compare each country with its "
-    "rivals, the other countries selling the same product here in the same month. Anything that hits the "
-    "whole product moves the rivals too, so it cancels out.\n\n"
-    "And a second check: the fake date. We move every duty date back two years, when there was no duty yet, "
-    "and run exactly the same steps. If the method still found a drop there, it would be inventing drops, "
-    "maybe from trends already under way. Then our real drop would not be evidence.\n\n"
-    "It finds none. Raunak will show that.\n\n"
-    "If asked whether this proves the duty caused the drop: not alone. The trade commission's vote also "
-    "looks at import trends, so cases that get duties may differ. The comparison removes what hits the whole "
-    "product, and the fake date shows the method doesn't invent drops.\n\n"
-    "HANDOFF: Raunak will take you through the model and how we tested it."))
+          2)
 boxes(s, [
-    ("Compare with rivals", "Other countries selling the **same product in the same month**. Anything that hits "
-                            "the whole product, like prices or U.S. demand, moves them too, so it cancels."),
-    ("Test a fake date", "Repeat every step **two years before** each duty, when there was none. If the method "
-                         "found a drop there, it would be inventing drops."),
-], height=3.4, size=19)
-caption(s, "Example: Vietnam's share of U.S. mattress imports, against the countries still selling mattresses "
-           "here untaxed.")
+    ("Compare with rivals", "Other countries selling the **same product in the same month**. What hits the "
+                            "whole product, like U.S. demand, cancels."),
+    ("Test a fake date", "The same steps **two years earlier**, with no duty. A drop there would mean the "
+                         "method invents drops."),
+], height=3.0, size=21)
+caption(s, "Example: Vietnam's mattresses, against mattresses from the other countries selling them here.")
 
 # ---------------------------------------------------------------- 9 the model
-s = slide("The model: gradient boosting turns 23 public inputs into a chance that a decline will last", 2, (
-    "RAUNAK: Thanks, Rahul. Fourth: how does the model make its guess?\n\n"
-    "It uses 23 inputs, the variables, in four groups, Table 1. The market before the case, like how many "
-    "rivals there were. The case itself, like the duty rate. The fall so far, like the latest share Census "
-    "has published. And the month, with the trade commission's vote once it's public.\n\n"
-    "How is the chance computed? Gradient boosting: many small decision trees, each one correcting the "
-    "mistakes of the ones before. They're trained on older cases where we already know the answer. Their "
-    "combined score becomes a probability between 0 and 1: the chance this decline does not recover by month "
-    "18.\n\n"
-    "We compared it with logistic regression, the simple standard.\n\n"
-    "Why month 4? By then Census has usually published two months of trade after the duty, enough to see "
-    "who has lost share.\n\n"
-    "If asked how it was tuned: shallow trees, depth 2, because we have only a few hundred training cases. "
-    "The number of trees was chosen by cross-validation inside the older cases, keeping each investigation "
-    "in one fold.\n\n"
-    "If asked about the vote: at month 4 it's never public yet, so it only matters at later months."))
+s = slide("The model: gradient boosting turns 23 public inputs into a chance that a decline will last", 2)
 table(s, [
     ["Group", "Examples of inputs", "Inputs"],
-    ["The market before the case", "the country's share and its trend, import value, number of rivals", "5"],
-    ["The case", "duty rate, retroactive duties, both kinds of duty, China", "5"],
-    ["The fall so far", "**latest published share**, lowest share, months with no imports", "10"],
-    ["The month", "months since the duty; the trade commission's vote once public", "3"],
-], X0, Y_BODY + 0.05, [2.75, 3.95, 0.85], size=14, head_size=13, row_h=0.62, left=(0, 1))
+    ["The market before the case", "share and its trend, import value, rivals", "5"],
+    ["The case", "duty rate, retroactive duties, China", "5"],
+    ["The fall so far", "**latest published share**, lowest share", "10"],
+    ["The month", "months since the duty; the trade commission's vote", "3"],
+], X0, Y_BODY + 0.05, [2.75, 3.95, 0.85], size=15, head_size=13, row_h=0.62, left=(0, 1))
 txt(s, "How the chance is computed", X0 + 7.95, Y_BODY, CW - 7.95, 0.4, 17, bold=True)
-txt(s, "Many small decision trees, each correcting the last, trained on **older cases whose outcome is "
-       "known**. Their combined score becomes a probability between 0 and 1.\n\nThe simple standard we "
-       "compared it with: logistic regression.", X0 + 7.95, Y_BODY + 0.5, CW - 7.95, 3.5, 16, color=GREY,
-    spacing=1.12)
-caption(s, "**Table 1.** The 23 inputs, all public by month 4, when Census has usually published two months of "
-           "trade after the duty.")
+txt(s, "Many small decision trees, each correcting the last, trained on **older cases with known outcomes**. "
+       "Output: a probability from 0 to 1.\n\nCompared with: logistic regression.", X0 + 7.95, Y_BODY + 0.5,
+    CW - 7.95, 3.5, 17, color=GREY, spacing=1.12)
+caption(s, "**Table 1.** The 23 inputs, all public by month 4.")
 
 # ---------------------------------------------------------------- 10 the test
-s = slide("The test: 44 monthly lists from 2020 to 2025, each ranked by a model trained only on older cases", 2, (
-    "RAUNAK: Last question for the methods: how do we know it works?\n\n"
-    "We replay history. For every month from June 2020 to June 2025 that had new declines at month 4, we "
-    "rebuild the list the analyst would have seen. That's 44 lists. 44 isn't a chosen number: it's how many "
-    "months had a list.\n\n"
-    "Each year's lists are ranked by a model trained only on cases that had already finished. So the model "
-    "never sees the answers before the exam.\n\n"
-    "The analyst checks the top fifth of each list. We also tried anywhere from 5 to 50 percent. And we "
-    "score precision: of the checks, how many found a lasting decline.\n\n"
-    "Two comparisons. Biggest drop first: anyone can do that with public data, so the model has to beat it. "
-    "And random order, which is just the share of declines that last.\n\n"
-    "If asked what 'out by month 4' means: Census runs about two months behind, so at month 4 we use trade "
-    "through month 2."))
+s = slide("The test: 44 monthly lists from 2020 to 2025, each ranked by a model trained only on older cases", 2)
 NM = len(months)
 T0 = (int(lm[0][:4]) - 2015) * 12 + int(lm[0][5:]) - 1
 T1 = (int(lm[-1][:4]) - 2015) * 12 + int(lm[-1][5:])
@@ -550,181 +435,112 @@ for y_, m0, m1, col, lab in [(2.30, 0, NM, GREY, "Monthly U.S. imports by produc
 for yr in range(2015, 2027):
     txt(s, str(yr), xm((yr - 2015) * 12) - 0.3, 3.2, 0.6, 0.3, 12, color=GREY, align=PP_ALIGN.CENTER)
 bullets(s, [
-    "**A fair test:** each year's lists are ranked by a model trained only on cases already finished.",
-    "**The analyst checks the top fifth** of each list (we also tried 5% to 50%).",
-    "**Precision:** the share of checks that found a decline that had not recovered by month 18.",
-    "**Two comparisons:** biggest drop first (no model), and random order.",
-], top=3.65, size=18, step=0.55)
-caption(s, f"**Fig. 4.** The data and the test years. {int(cap.cases.iloc[0])} cases reached a list, "
-           f"{int(cap.relationships.iloc[0])} entries in all: one product from one country each.")
+    "**A fair test:** each year is ranked by a model trained only on finished cases.",
+    "**Why 44:** the months, June 2020 to June 2025, with new declines to rank.",
+    "**The analyst checks the top fifth** (we also tried 5% to 50%).",
+    "**The obvious rule, \"biggest drop first\":** check the largest falls first. Also: random order.",
+], top=3.7, size=20, step=0.6)
+caption(s, f"**Fig. 4.** The data and the test years: {int(cap.cases.iloc[0])} cases, "
+           f"{int(cap.relationships.iloc[0])} entries (one product from one country each).")
 
 # ================================================================ RESULTS
 # ---------------------------------------------------------------- 11 the aftermath
-s = slide("Where the duty stayed, the country averaged 31% below its rivals; on a fake date there was no drop", 3, (
-    "RAUNAK: Now the results. First, what happens after a duty, on average.\n\n"
-    "Zero on this chart is where the country stood against its rivals before the duty. The red line is the "
-    "326 cases where the trade commission kept the duty. Over the 18 months after, the country averaged "
-    "about 31 percent below its rivals. By the last six months, about 37 percent. The shading is the 95 "
-    "percent uncertainty interval.\n\n"
-    "The grey line is the fake date, two years earlier. No drop. If anything it drifts up about 6 percent. "
-    "So the drop isn't something our method creates.\n\n"
-    "And where the commission lifted the duty, 45 cases, there was no lasting fall.\n\n"
-    "If asked about a rush to buy before the duty: in the six months before, imports rose only about 2 "
-    "percent against rivals. No widespread rush.\n\n"
-    "If asked for the estimate: minus 0.37 log points, about minus 31 percent."))
+s = slide("Where the duty stayed, that country's imports fell about 31% compared with rivals; on a fake date, no drop", 3)
 picture(s, "t4_aftermath.png")
-caption(s, "**Fig. 5.** The country's imports against rivals selling the same product, % change. Red: 326 cases "
-           "where the duty stayed (shading: 95% interval). Grey: the same method two years earlier.")
+caption(s, "**Fig. 5.** Red: 326 cases where the duty stayed (shading: 95% interval). Grey: fake date. Earlier "
+           "studies found falls of 30 to 50% (Prusa, 2001).")
 
 # ---------------------------------------------------------------- 12 outcomes
-s = slide("In 57% of the cases we could classify, the country lost share and had not recovered by month 18", 3, (
-    "RAUNAK: That was the average. Now case by case, using the labels from Fig. 2.\n\n"
-    "Top bar: the 380 cases we could classify. 26 percent did not fall. 17 percent fell and recovered. And "
-    "57 percent fell and had not recovered by month 18.\n\n"
-    "Bottom bar: the fake date. Only 21 percent.\n\n"
-    "So more than half the time, waiting is the wrong call. And some went all the way: in 16 percent of "
-    "cases, the country sold none of the product here in months 13 to 18.\n\n"
-    "But an analyst doesn't act on averages. They need to know which declines will last. That's what the "
-    "model is for.\n\n"
-    "If asked about the cutoff: with a fall line at 90 or 70 percent instead of 80, it's 60 or 54 percent. "
-    "If asked about the before months: moved as late as 12 to 7 months before, 54 to 57 percent."))
+s = slide("In 57% of cases the country lost share and had not recovered by month 18", 3)
 picture(s, "f2_outcomes.png")
-caption(s, "**Fig. 6.** Outcomes by month 18, one count per case, at the duty date and on the fake date. Of all "
-           "cases, 16% sold none of the product in months 13 to 18.")
+caption(s, "**Fig. 6.** Outcomes by month 18, one count per case.")
 
 # ---------------------------------------------------------------- 13 Taiwan
-s = slide("In January 2025 the model ranked Taiwan's epoxy resins 2nd of 36; biggest drop first ranked it 20th", 3, (
-    "RAUNAK: One real month, to show what the model does. A duty on epoxy resins from Taiwan began in "
-    "September 2024.\n\n"
-    "In January 2025, month 4, the analyst could see trade through November: the red line. Taiwan's share had "
-    "fallen from 10.3 percent of these imports to 4.35 percent, 42 percent of its before level. It had been "
-    "sliding even before the duty.\n\n"
-    "36 declines were on the list that month, and time for about 7 checks. Biggest drop first put Taiwan "
-    "20th, so it wouldn't be checked. Other products had fallen further, some to zero. The model put it "
-    "2nd.\n\n"
-    "The grey line is what happened next. By month 18, March 2026, Taiwan was at about a quarter of its "
-    "before level. It never came back.\n\n"
-    "But be fair: that month both orders did about equally well. 6 of the model's top 7 lasted, 83 percent "
-    "at one in five, against 80 percent for biggest drop first. One month is an example, not evidence.\n\n"
-    "If asked why the model moved it up: once a share is down about 40 percent, a deeper drop tells the "
-    "model little more. Then the case and the market decide the order."))
-picture(s, "t6_taiwan_later.png")
-caption(s, "**Fig. 7.** Taiwan's share of U.S. epoxy resin imports, % of its before level. Red: what the analyst "
-           "saw in January 2025. Grey: published later. With about 7 checks, only the model's order checks "
-           "Taiwan.")
+s = slide("January 2025: the model ranked Taiwan's epoxy resins 2nd of 36, biggest drop first 20th. It never recovered", 3)
+picture(s, "f3_taiwan.png")
+caption(s, "**Fig. 7.** Taiwan's share, % of its before level. Red: seen in January 2025. Grey: published later.")
 
 # ---------------------------------------------------------------- 14 the result
-s = slide("Across 44 lists, 82% of the model's checks found a lasting decline, against 70% for biggest drop first",
-          3, (
-    "RAUNAK: Now all 44 lists, not one month.\n\n"
-    "At one in five, the dashed line, that's about 187 checks in total. Check at random, and about 6 in 10 "
-    "find a decline that lasts: 62 percent. Biggest drops first, 7 in 10: 70 percent. The model's order, "
-    "about 8 in 10: 82 percent.\n\n"
-    "What does that mean in practice? With the same 187 checks, the model finds about 154 lasting declines, "
-    "and biggest drop first about 132. About 22 more for the same work. That's about four a year across all "
-    "U.S. duty cases.\n\n"
-    "The lead is 12 points. Its 90 percent interval runs from 3.9 to 15.7, above zero. And the model is "
-    "ahead at every share of the list we tried, from 5 to 50 percent.\n\n"
-    "If asked for AUC: 0.795. Take one decline that lasted and one that passed: the model ranks the lasting "
-    "one higher about 8 times in 10.\n\n"
-    "If asked about recall: the model's checks found 26 percent of all lasting declines. Even perfect picks "
-    "would find only about 32 percent, because the analyst checks one in five."))
+s = slide(f"Of every 10 declines checked over 44 lists, {round(10 * P_MOD)} lasted with the model, {round(10 * P_DROP)} by "
+          f"biggest drop first, {round(10 * P_RAND)} at random",
+          3)
 picture(s, "t7_review_result.png")
-caption(s, f"**Fig. 8.** Precision by share of each list checked, 44 lists. At one in five: about {round(CHECKS)} checks; "
-           f"the model found about {round(CHECKS * P_MOD)} lasting declines, biggest drop first about "
-           f"{round(CHECKS * P_DROP)}. Lead 12.0 points, 90% interval 3.9 to 15.7.")
+caption(s, f"**Fig. 8.** Checking one in five, about {round(CHECKS)} checks: the model finds about "
+           f"{round(CHECKS * P_MOD)} lasting declines, biggest drop first {round(CHECKS * P_DROP)}.")
 
 # ---------------------------------------------------------------- 15 the checks
-s = slide("The model's lead held without the largest case, at months 6 and 8, with other models and other windows",
-          3, (
-    "RAUNAK: Is that result fragile? Table 2 is a list of skeptic's questions and the answers.\n\n"
-    "One large case? Aluminum extrusions is about half the entries. Without it: 89 against 77.\n\n"
-    "Just month 4? At month 6: 88 against 76. At month 8: 89 against 81.\n\n"
-    "Just boosting? Four kinds of model get 81 to 84 percent, all above 70. None differs from boosting by "
-    "more than its uncertainty.\n\n"
-    "The months that set the before level? Kylie asked this. We moved them from 18 to 13 months before the "
-    "duty to as late as 12 to 7. All the numbers move down a little, because fewer declines last, but the "
-    "model still leads by 10 to 13 points.\n\n"
-    "And where does the gain come from? Permutation importance: shuffle one input's values across cases and "
-    "see how much worse the ranking gets. The latest published share matters most, about five times the next "
-    "input. Case and market facts alone get 71 percent; adding the latest share brings it to 83.\n\n"
-    "If asked: the window check and the leave-out check were added after we saw the results, as checks."))
+s = slide("The lead held without the largest case, at months 6 and 8, across four models, and with other before levels",
+          3)
 table(s, [["Check", "Model", "Biggest drop first"]] + CHECK_ROWS, X0, Y_BODY, [8.03, 1.8, 2.0],
       size=15, row_h=0.47, head_h=0.45, mark=(1,))
-caption(s, "**Table 2.** Precision at one in five under each check. Inputs: case and market facts alone give "
-           f"{pct(lad['a case facts'])}; adding the latest published share gives {pct(lad['b + latest share'])}.")
+caption(s, "**Table 2.** Precision at one in five. Permutation importance (shuffle one input, see how much worse "
+           "the forecast gets): the latest published share matters most.")
 
 # ================================================================ DISCUSSION
 # ---------------------------------------------------------------- 16 for the analyst
 s = slide("For the analyst: check the top fifth of each month's list, and use the model's order, not its percentages",
-          4, (
-    "RAUNAK: So what does this mean for the analyst? Here's the monthly routine.\n\n"
-    "When Census publishes, the list ranks every decline that is four months into its duty. The analyst "
-    "takes the top fifth to the buyers who use those products, and waits on the rest.\n\n"
-    "What do they get? About 8 in 10 of those checks find a lasting loss, against 7 in 10 for the obvious "
-    "rule. Over five years, about 22 more lasting losses caught for the same work, each months before it "
-    "would otherwise be clear.\n\n"
-    "Use the order, not the percentages. The model's chances understate recovery by about 6.5 points on "
-    "average, so they're good for ranking, not as exact probabilities.\n\n"
-    "And the question it raises is concrete. In January 2025, Taiwan's place on the list would have "
-    "prompted one question: are our own resin shipments from Taiwan slowing too? That takes company "
-    "records.\n\n"
-    "An importer that buys only a few of the listed products can simply check them all. The order matters "
-    "most when the list is long."))
+          4)
 bullets(s, [
-    "**Each month:** when Census publishes, the list ranks every decline four months into its duty. Take the "
-    "top fifth to the buyers who use those products; wait on the rest.",
-    "**What it gains:** about 8 in 10 checks find a lasting loss, against 7 in 10 for biggest drop first. "
-    "About 22 more caught over five years, months before they would be clear.",
-    f"**Use the order:** the model's chances understate recovery by about {100 * GAP:.1f} points, so rank with "
-    "them; do not read them as exact probabilities.",
-    "**The question it raises:** in January 2025, \"are our own resin shipments from Taiwan slowing too?\"",
-], size=18, step=0.78)
-caption(s, "An importer that buys only a few of the listed products can check them all. The order matters most "
-           "when the list is long and time is short.")
+    "**Each month:** check the top fifth of the list; wait on the rest.",
+    f"**What it gains:** 8 in 10 checks find a lasting loss, against 7 in 10. Or the same finds with about "
+    f"{round(FEWER, -1):.0f} fewer checks.",
+    f"**Use the order, not the numbers:** its chances of lasting run {100 * GAP:.1f} points high.",
+    "**The question it raises:** \"are our own resin shipments from Taiwan slowing too?\"",
+], size=22, step=0.82)
+caption(s, "A small importer can check every listed product. The order matters when the list is long.")
 
 # ---------------------------------------------------------------- 17 the limits
-s = slide("The limits: tested only on past cases, and on countries rather than a company's own suppliers", 4, (
-    "RAUNAK: The limits, honestly.\n\n"
-    "We chose month 4 and the model after looking at these years. So 82 percent may be optimistic. That's "
-    "why the frozen forecast on the next slide matters.\n\n"
-    "We predict a country's share, not one company's supplier. A supplier can hold up while its country "
-    "loses share, or the other way round.\n\n"
-    "Import records show the declared country of origin. Goods rerouted through another country would look "
-    "like that country's. We can't see that.\n\n"
-    "And no importer has used the list yet. Whether checking the top fifth changes what they do, we haven't "
-    "tested."))
+s = slide("The limits: tested only on past cases, and on countries rather than a company's own suppliers", 4)
 bullets(s, [
-    "**Chosen with these years in view:** we picked month 4 and the model after seeing these lists, so 82% may "
-    "be optimistic.",
-    "**Countries, not companies:** a company's own supplier can hold up while its country loses share.",
-    "**Rerouted goods are invisible:** Census records the declared origin, so goods sent through another "
-    "country count as that country's.",
-    "**Not yet used:** no importer has worked from the list.",
-], size=19, step=0.78)
-caption(s, "The first test on outcomes nobody had seen is the frozen forecast on the next slide.")
+    "**Month 4 and the model were chosen** with these years in view, so 82% may be optimistic.",
+    "**Countries, not companies:** a supplier can hold up while its country loses share.",
+    "**Rerouted goods are invisible** in the import records.",
+    "**Not yet used** by an importer.",
+], size=22, step=0.82)
+caption(s, "The first test on outcomes nobody has seen: the frozen forecast, next slide.")
 
 # ---------------------------------------------------------------- 18 the frozen forecast
-s = slide("How we will know it works on new cases: a forecast frozen on November 15, scored as new data arrives", 4, (
-    "RAUNAK: So how will we know it works on new cases?\n\n"
-    "On November 15 we froze a forecast: 197 declines on 12 monthly lists, ranked before anyone knew how "
-    "they'd turn out. One list's outcomes were already public, so 184 get scored.\n\n"
-    "The first scorable list has 37 declines. It resolves with October 2026 trade data, which Census "
-    "publishes in early December. The last ones resolve in early 2028.\n\n"
-    "If the first list is out before today: show it as one list, not evidence.\n\n"
-    "After that, the real test: work through the list with an importer.\n\n"
-    "To close. More than half the declines after a duty are real, not borrowed. At month 4, a model on "
-    "public data finds them better than the obvious rule: about 8 in 10 checks instead of 7. Thank you. "
-    "We'd be glad to take your questions."))
+s = slide("How we will know it works on new cases: a forecast frozen on November 15, scored as new data arrives", 4)
 boxes(s, [
-    ("Frozen", f"**{len(fz)} declines** on {fz.decision_month.nunique()} monthly lists, ranked on November 15, "
-               f"2026, before their outcomes were known. {len(fz) - per['2025-07']} will be scored."),
-    ("Scored", f"The first list ({per['2025-08']} declines) resolves with October 2026 trade data, due in "
-               "early December. The last resolve in early 2028."),
-    ("Then", "Work through the monthly list with an importer, and see whether its checks find what ours did."),
-], height=3.4)
-caption(s, "**In short:** more than half the declines after a duty last. At month 4, the model finds them "
-           "better than the obvious rule: about 8 in 10 checks, against 7 in 10.")
+    ("Frozen", f"**{len(fz)} declines** ranked on November 15, 2026. {len(fz) - per['2025-07']} will be scored."),
+    ("Scored", f"First list ({per['2025-08']} declines): October 2026 data, due early December. Last: early 2028."),
+    ("Then, a pilot", "One importer, six months: how often do its top-fifth checks find its own supply "
+                      "slowing?"),
+], height=3.2, size=19)
+caption(s, "**Borrowed or real?** Mostly real. At month 4, about 14 months early: of every 10 declines checked, "
+           f"{round(10 * P_RAND)} turn out to last if picked at random, {round(10 * P_DROP)} by biggest drop, "
+           f"{round(10 * P_MOD)} with the model.")
+
+# ================================================================ speaker notes, from the script
+# slides/P3_SCRIPT.md holds the spoken text for slides 1 to 18 ("### Slide N." sections under a "## Rahul"
+# or "## Raunak" heading), so the notes and the printed script cannot differ.
+MAIN, NORMAL = 18, 145  # main-talk slides; words a minute at a normal pace
+script, who, cur = {}, None, None
+for line in open(SCRIPT).read().split("\n"):
+    if line.startswith("## "):
+        who = line[3:].split(":")[0].strip().upper()
+    elif line.startswith("### Slide "):
+        cur = int(line.split()[2].rstrip("."))
+        script[cur] = {"who": who, "talk": [], "asked": []}
+    elif cur is not None and line.strip():
+        if line.strip() == "**If asked**":
+            script[cur]["mode"] = "asked"
+        elif script[cur].get("mode") == "asked":
+            script[cur]["asked"].append("If asked: " + line.strip().removeprefix("- "))
+        else:
+            script[cur]["talk"].append(line.strip())
+assert sorted(script) == list(range(1, MAIN + 1)), sorted(script)
+assert len(prs.slides) == MAIN, len(prs.slides)
+words = {}
+for n, sl in enumerate(prs.slides, 1):
+    sc = script[n]
+    talk = "\n\n".join(sc["talk"])
+    sl.notes_slide.notes_text_frame.text = (f"{sc['who']}: " + talk + "".join("\n\n" + q for q in sc["asked"])
+                                            ).replace("**", "")
+    words[sc["who"]] = words.get(sc["who"], 0) + len(talk.split())
+for k, v in words.items():
+    print(f"{k}: {v} words, about {v / NORMAL:.1f} minutes at {NORMAL} words a minute")
+print(f"total: {sum(words.values())} words, about {sum(words.values()) / NORMAL:.1f} minutes")
 
 # ================================================================ BACKUP
 s = prs.slides.add_slide(BLANK)
@@ -808,7 +624,7 @@ s = backup("In January 2025 the two orders picked different declines, and did ab
     "Each dot is one decline on the January 2025 list. Filled: did not recover by month 18. Biggest drop first "
     "picks from the left edge, where ten declines were tied at no imports; 8 of those 10 lasted. The model's "
     "top 7, ringed in red, include Taiwan."))
-picture(s, "t9_two_orders.png")
+picture(s, "f4_two_orders.png")
 caption(s, "**Fig. B1.** January 2025: each decline's share now against the model's chance it lasts. Filled: had "
            "not recovered by month 18. Red rings: the model's top 7.")
 
