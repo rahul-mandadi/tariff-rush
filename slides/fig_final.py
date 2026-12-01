@@ -8,13 +8,18 @@ f3_taiwan and f4_two_orders: t6_taiwan_later and t9_two_orders redrawn with the 
 level" for the pre-duty share (the talk figures say "earlier level"); same data, same checks.
 f5_aftermath: t4_aftermath redrawn with the line labeled "duty stayed", the words of the slide title and
 script ("became permanent" overstated it: orders come up for review every five years); same data.
+f6_mattresses: borrowed or real in one product, the 2020 mattress cases (mattresses of other materials,
+9404.29.90): Indonesia (preliminary rate 2.61%) fell and came back; Vietnam (up to 989.9%), Thailand
+(572.56%) and Cambodia (252.74%) fell and had not recovered by month 18. Labels from
+recovery_pairs_decision_fall20.csv, rates from events/adcvd_margins.csv; replaces the copper slide.
 t4_aftermath, t5_outcomes and the other talk figures are unchanged (the frozen Presentation 2 builders use
 them).
 
-Reads:  results/itc_compare_paths.csv, results/adcvd_stacked_paths.csv, results/recovery_benchmark_fall20.csv, panel/adcvd_stacks_decision.parquet,
+Reads:  events/adcvd_events.csv, events/adcvd_margins.csv, results/itc_compare_paths.csv, results/adcvd_stacked_paths.csv, results/recovery_benchmark_fall20.csv, panel/adcvd_stacks_decision.parquet,
         recovery_pairs_decision_fall20.csv, results/review_queue_watchlist.csv
 Writes: slides/fig/f1_label_sketch.png, slides/fig/f2_outcomes.png, slides/fig/f3_taiwan.png,
-        slides/fig/f4_two_orders.png, slides/fig/f5_aftermath.png
+        slides/fig/f4_two_orders.png, slides/fig/f5_aftermath.png,
+        slides/fig/f6_mattresses.png
 Run:    python3 slides/fig_final.py      (from the repo root)
 """
 import matplotlib
@@ -201,3 +206,54 @@ ax.set_ylabel("% vs other countries\nselling the same product")
 ax.grid(axis="y", color="#E3E5E8", lw=1)
 ax.set_axisbelow(True)
 save(fig, "f5_aftermath")
+
+# ---------------------------------------------------------------- f6: borrowed or real, the 2020 mattress cases
+MAT = "94042990"                                    # mattresses of other materials
+MCASE = {304: ("Indonesia", "INDONESIA"), 258: ("Vietnam", "VIETNAM"), 242: ("Thailand", "THAILAND"),
+         280: ("Cambodia", "CAMBODIA")}            # stack id: label, country in the notices
+ev = pd.read_csv("events/adcvd_events.csv")
+mg = pd.read_csv("events/adcvd_margins.csv")
+pre = ev[(ev.stage == "preliminary") & ev.title.str.startswith("Mattresses From")
+         & (ev.publication_date == "2020-11-03")].merge(mg, on="document_number")
+rate = {lab: pre[pre.country == c].rate.iloc[0] for lab, c in MCASE.values()}
+assert rate == {"Indonesia": 2.61, "Vietnam": 989.9, "Thailand": 572.56, "Cambodia": 252.74}
+dm = pd.read_parquet("panel/adcvd_stacks_decision.parquet")
+k0 = dm[(dm.sid == 258) & (dm.k == 0)].m.iloc[0]
+assert k0 == dm[(dm.sid == SID) & (dm.k == 0)].m.iloc[0] - 46   # Taiwan's month 0 is Sep 2024: this is Nov 2020
+dm = dm[dm.hs8.astype(str).str.zfill(8) == MAT]
+path, cat = {}, {}
+for sid_, (lab, _) in MCASE.items():
+    x = dm[dm.sid == sid_]
+    tot_ = x.groupby("k").value.sum()
+    own = x[x.treated].groupby("k").value.sum().reindex(tot_.index, fill_value=0)
+    pr_ = pairs[(pairs.sid == sid_) & (pairs.hs8 == MAT)].iloc[0]
+    path[lab] = 100 * (own / tot_).reindex(range(-18, 19)).rolling(3, min_periods=3).mean() / pr_.bench
+    cat[lab] = (pr_.category, pr_.fell_at, pr_.rec_at)
+assert cat["Indonesia"] == ("recovered", 1.0, 6.0)
+assert all(cat[c][0] == "not recovered" and pd.isna(cat[c][2]) for c in ["Vietnam", "Thailand", "Cambodia"])
+assert [round(path[c][18]) for c in ["Indonesia", "Vietnam", "Thailand", "Cambodia"]] == [115, 68, 0, 1]
+
+# after the duty only: before it, these shares had surged far above their before level (imports moved
+# here after the 2019 duty on China's mattresses), which would push the lines off any readable scale
+KK = range(0, 19)
+fig, ax = plt.subplots(figsize=(12, 4.6))
+ax.axhline(100, color=GREY, lw=1.4, ls=":")
+ax.text(9.3, 103, "before level", color=GREY, fontsize=17)
+for lab, col, lw_, al in [("Thailand", RED, 2.4, .5), ("Cambodia", RED, 2.4, .5), ("Vietnam", RED, 3.4, 1),
+                          ("Indonesia", GREY, 3.6, 1)]:
+    ax.plot(list(KK), path[lab].loc[0:18], color=col, lw=lw_, alpha=al)
+ax.text(18.4, path["Indonesia"][18], f"Indonesia, {rate['Indonesia']:.1f}% duty:\nback above its before level",
+        color=GREY, fontsize=16, fontweight="600", va="center")
+ax.text(18.4, path["Vietnam"][18] - 4, "Vietnam, up to 990%:\npartway, not back", color=RED, fontsize=16,
+        fontweight="600", va="center")
+ax.text(18.4, 8, "Thailand, Cambodia,\n250 to 570%: near zero", color=RED, fontsize=16, fontweight="600",
+        va="center")
+ax.set_xlim(-0.3, 18.3)
+ax.set_ylim(0, 150)
+ax.set_xticks([0, 3, 6, 9, 12, 15, 18])
+ax.set_yticks([0, 50, 100, 150])
+ax.set_xlabel("months after the duty started (0 = Nov 2020)")
+ax.set_ylabel("country's share, % of\nits before level")
+ax.grid(axis="y", color="#E3E5E8", lw=1)
+ax.set_axisbelow(True)
+save(fig, "f6_mattresses")

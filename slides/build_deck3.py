@@ -317,27 +317,30 @@ s = slide("A trade duty is a tax on one product from one country, paid by the U.
 boxes(s, [
     ("What it is for", "Protects U.S. producers from goods sold **below a fair price**, or **subsidized** by a foreign government."),
     ("Who pays", "The **U.S. importer**, at the border. A U.S. agency later votes on whether it stays."),
-    ("What it does", "That country's product costs more, so **buyers may switch**. Other countries stay untaxed."),
+    ("What it does", "That country's product costs more, so **buyers may switch**. Countries with no duty stay untaxed."),
 ], height=3.0, size=20)
-caption(s, "Example: a duty on mattresses from Vietnam. Mattresses from other countries are not taxed.")
+caption(s, "Example: a duty on mattresses from Vietnam. Mattresses from countries without a duty are not taxed.")
 
-# ---------------------------------------------------------------- 3 copper
-s = slide("When the U.S. taxed copper products in 2025, total imports came back but the taxed products did not",
+# ---------------------------------------------------------------- 3 borrowed or real: the 2020 mattress cases
+# (replaces the copper slide: copper's tariff taxed every country, the kind of case this project leaves out)
+s = slide("Borrowed or real: after the 2020 mattress duties, Indonesia came back; Vietnam, Thailand, Cambodia did not",
           1)
-picture(s, "t2_copper_split.png")
-caption(s, "**Fig. 1.** U.S. copper imports, thousand tonnes a month. Red: products taxed from August 2025 "
-           "(wire, tubes, sheets). Grey: refined copper, not taxed.")
+picture(s, "f6_mattresses.png")
+caption(s, "**Fig. 1.** Mattresses of other materials (code 9404.29.90). Each country's share of U.S. imports, "
+           "against its share 18 to 13 months before the duty. Rates: preliminary duties, November 2020.")
 
 # ---------------------------------------------------------------- 4 the domain problem
 s = slide("The domain problem: an importer must decide early whether a drop in imports from one country will last", 1)
 bullets(s, [
-    "**Who:** an analyst at a U.S. importer.",
+    "**Who:** a sourcing analyst at a U.S. importer, like Floor & Decor buying tile.",
+    "**What they see:** their own orders, not whether U.S. buyers are leaving that country.",
     "**The decision:** check a drop now, or wait.",
-    "**Check means:** are our own shipments from that country slowing? Line up another supplier?",
-    "**Why early:** approving a new supplier can take up to 18 months.",
+    "**Check means:** are our own shipments slowing? Line up another supplier?",
+    "**Why early:** a new supplier can take up to 18 months to approve.",
     "**The limit:** in January 2025, 36 declines and time for about 7 checks. Which 7?",
-], size=22, step=0.72)
-caption(s, "Duties like these cover up to about $17 billion of U.S. imports a year (2016 to 2025, an upper bound).")
+], size=21, step=0.64)
+caption(s, "Duties like these cover up to about $17 billion of U.S. imports a year (2016 to 2025, an upper bound).\n"
+           "Floor & Decor: annual report for 2019 (Form 10-K). Up to 18 months: purchasers' testimony to the ITC (2024).")
 
 # ---------------------------------------------------------------- 5 the data science problem
 s = slide("The data science problem: four months after a duty, predict which drops will still be there at month 18",
@@ -392,9 +395,9 @@ caption(s, "**Fig. 3.** From notices to cases, matched by product code. Every st
 s = slide("To separate the duty from everything else, we compare each country with its rivals and test a fake date",
           2)
 boxes(s, [
-    ("Compare with rivals", "Other countries selling the **same product in the same month**. What hits the "
+    ("Compare with rivals (a control group)", "Other countries selling the **same product in the same month**. What hits the "
                             "whole product, like U.S. demand, cancels."),
-    ("Test a fake date", "The same steps **two years earlier**, with no duty. A drop there would mean the "
+    ("Test a fake date (a placebo test)", "The same steps **two years earlier**, with no duty. A drop there would mean the "
                          "method invents drops."),
 ], height=3.0, size=21)
 caption(s, "Example: Vietnam's mattresses, against mattresses from the other countries selling them here.")
@@ -483,7 +486,7 @@ caption(s, "**Table 2.** Precision at one in five. Permutation importance (shuff
 s = slide("The limits: tested only on past cases, and on countries rather than a company's own suppliers", 4)
 bullets(s, [
     "**Month 4 and the model were chosen** with these years in view, so 82% may be optimistic.",
-    "**Countries, not companies:** a supplier can hold up while its country loses share.",
+    "**Countries, not companies:** the list says where to look; your records say if your supplier is hit.",
     "**Rerouted goods are invisible** in the import records.",
     "**Not yet used** by an importer.",
 ], size=22, step=0.82)
@@ -622,14 +625,14 @@ caption(s, "**Table B1.** Share now: the last three months Census had published,
 
 # ---------------------------------------------------------------- B3 the window check
 s = backup("Moving the months that set the before level keeps more than half lasting and the model ahead", (
-    "Kylie's question on Presentation 2. Only windows inside months 18 to 7 before the duty were possible "
+    "Only windows inside months 18 to 7 before the duty were possible "
     "without rebuilding the panels. With later windows the levels fall, because some shares were already "
     "slipping before the case, so the before level is lower and easier to get back to. Exploratory: run "
     "after the results were known. measure/window_sensitivity.py."))
 rows = [["Before level: months before the duty", "Lasting", "Model", "Biggest drop first", "Random",
          "Model lead, points [90% interval]"]]
 for _, r in win.iterrows():
-    rows.append([r.window + (" (report)" if r.report_window else "") + (", a full year" if r.window == "18 to 7" else ""),
+    rows.append([r.window + (" (main result)" if r.report_window else "") + (", a full year" if r.window == "18 to 7" else ""),
                  f"{100 * r.lasting:.1f}%", f"{100 * r.precision_model:.1f}%",
                  f"{100 * r.precision_latest_share:.1f}%", f"{100 * r.precision_random:.1f}%",
                  f"+{100 * r.lead:.1f} [{100 * r.lead_lo:.1f}, {100 * r.lead_hi:.1f}]"])
