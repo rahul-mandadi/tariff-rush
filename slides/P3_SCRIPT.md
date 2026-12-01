@@ -70,6 +70,7 @@ The stakes: these duties cover up to about 17 billion dollars of U.S. imports a 
 
 **If asked**
 - Where does 17 billion come from? Imports from the named country in the named products in the 12 months before each duty, 2016 to 2025, averaged by year. It's an upper bound, because a product code can include goods the duty exempts, and it leaves out one very broad 2024 aluminum case. A typical case is about 90 million.
+- Did you talk to any importer? No. The decision comes from public records. Floor & Decor's annual report says it had already begun moving its Chinese tile sourcing when preliminary duties came in. And purchasers told the International Trade Commission that qualifying a new supplier takes anywhere from days to 18 months. Testing it with a real importer is the pilot on slide 17.
 
 ### Slide 5. The data science problem
 
@@ -82,6 +83,11 @@ The model gives each decline a chance that it won't recover. We sort each month'
 So we score it the way the analyst experiences it: precision. Of the declines the analyst checks, how many really lasted?
 
 Why not accuracy? Because about 62 percent of these declines last anyway. A model that always says "it lasts" would be 62 percent accurate, and completely useless. It wouldn't tell the analyst where to start.
+
+And what's new: earlier studies measure the average fall. We ask which falls will last, from what's public at month 4.
+
+**If asked**
+- Which studies? Prusa found antidumping duties cut imports from the named countries by about 30 to 50 percent (2001). Besedeš and Prusa found these duties end trade relationships faster (2017). Staiger and Wolak found the investigation itself restricts trade, before any duty (1994).
 
 ### Slide 6. How we decide a drop lasted
 
@@ -149,7 +155,7 @@ We compared it with logistic regression, the simple standard.
 
 Last methods question: how do we know it works?
 
-We replay history. For every month from June 2020 to June 2025 that had new declines to rank, we rebuild the list the analyst would have seen. That's 44 lists. 44 isn't a number we chose; it's how many months had a list.
+We replay history. For every month from June 2020 to June 2025 that had new declines to rank, we rebuild the list the analyst would have seen. That's 44 lists.
 
 Each year's lists are ranked by a model trained only on cases that had already finished. For the 2023 lists, for example, the model learned only from cases whose month 18 was published before January 2023. So the model never sees the answers before the exam.
 
@@ -159,6 +165,8 @@ Now Raunak, with what we found.
 
 **If asked**
 - Are the 44 lists comparable? They differ in size: from 1 entry to 313, with a median of 8. The 313 is September 2024, almost all the aluminum extrusions case. We pool every check across the 44 lists, so a big month counts more. That's why we also checked the result without that case: 89 against 77.
+- Why one fifth? It's our assumption about an analyst's time, not a number from an importer. That's why we tried 5 to 50 percent: the model led at every share.
+- Why do the case counts change? 502 cases. 381 have a rival and 18 months after: the main comparison. 380 of those could be labeled, and 326 of the 381 kept their duty. The test uses the 198 cases with a decline on a 2020 to 2025 list: 936 entries, one product from one country each.
 - What does "public by month 4" mean? Census runs about two months behind, so at month 4 we use trade through month 2, and notices published by then.
 
 ## Raunak: results and discussion (slides 11 to 18)
@@ -171,7 +179,7 @@ Zero on this chart is where the country stood against its rivals before the duty
 
 The grey dashed line is the fake date, two years earlier: no drop. So the drop isn't something our method creates.
 
-That size also fits earlier studies, which found falls of 30 to 50 percent for countries named in these cases.
+That fits the 30 to 50 percent earlier studies found.
 
 **If asked**
 - Was there a rush to buy before the duty? In the six months before, imports rose only about 2 percent against rivals. No widespread rush.
@@ -199,28 +207,28 @@ Remember January 2025: 36 declines, and time for 7 checks. Which 7? Here's one o
 
 In January 2025, month 4, the analyst could see data through November: the red line. Taiwan's share had dropped from 10.3 percent of these imports to 4.35. That's 42 percent of its before level.
 
-That month, 36 declines were on the list, and there was time to check about 7. If you start with the biggest drops, Taiwan is 20th, so you never check it. Other products had fallen further, some to zero. The model put Taiwan 2nd.
+If you start with the biggest drops, Taiwan is 20th, so you never check it. Other products had fallen further, some to zero. The model put Taiwan 2nd.
 
 The grey line is what happened next. By month 18, Taiwan was at 26 percent. It never came back.
 
 To be fair, that month both orders did about equally well. One month is an example, not proof. So let's look at all of them.
 
 **If asked**
-- How well did each order do that month? 6 of the model's top 7 had not recovered: 83 percent at one in five, against 80 percent for biggest drop first. The full top 7 is backup Table B1.
+- How well did each order do that month? 6 of the model's top 7 had not recovered. One in five of 36 is 7.2 checks, and rank 8 recovered, so that's 83 percent, against 80 percent for biggest drop first. The full top 7 is backup Table B1.
 - Why did the model move Taiwan up? Once a share is down about 40 percent, a deeper drop tells the model little more. Then the case and the market decide the order.
 
 ### Slide 14. The result across 44 lists
 
 Now all 44 lists, not one month. The dashed line is checking one in five, about 187 checks in total.
 
-Check in random order, and about 6 in 10 checks find a decline that lasts. Start with the biggest drops: 7 in 10. Use the model's order: about 8 in 10, 82 percent.
+Check in random order, and about 6 in 10 checks find a decline that lasts. That's the 62 percent from earlier. It's not the 57 percent of all cases, because the lists hold only declines still down at month 4. Start with the biggest drops: 7 in 10. Use the model's order: about 8 in 10, 82 percent.
 
-What does that mean in practice? For the same 187 checks, the model finds about 154 lasting declines, the biggest-drop rule about 132. That's about 22 more for the same work.
+For the same 187 checks, the model finds about 154 lasting declines, the biggest-drop rule about 132. That's about 22 more for the same work.
 
 The lead is 12 points, and its uncertainty range stays above zero. And the model stays ahead at every share of the list we tried, from 5 to 50 percent.
 
 **If asked**
-- The interval? The lead is 12.0 points, 90 percent interval 3.9 to 15.7.
+- The interval? The lead is 12.0 points, 90 percent interval 3.9 to 15.7. We resampled the 66 investigation groups 1,000 times, so cases from the same investigation move together.
 - AUC? 0.795. Take one decline that lasted and one that passed: the model ranks the lasting one higher about 8 times in 10.
 - Recall? The model's checks found 26 percent of all lasting declines. Even perfect picks would find only about 32 percent, because the analyst checks one in five.
 
@@ -243,29 +251,9 @@ Where does the gain come from? Permutation importance: shuffle one input and see
 - The random forest scored 84; why keep boosting? We fixed boosting before the list test, and the gap is inside the uncertainty. None of the other models differs from boosting beyond its 90 percent range.
 - Were these checks planned? The leave-out and window checks were added after we saw the results, as checks.
 
-### Slide 16. For the analyst
+### Slide 16. The limits
 
-So what does this mean for the analyst? Here's the monthly routine.
-
-When Census publishes, the list ranks every decline that is four months into its duty. The analyst checks the top fifth with the buyers who use those products, and waits on the rest.
-
-About 8 in 10 of those checks find a lasting loss, against 7 in 10 for the obvious rule. Put the other way: the same finds with about 30 fewer checks.
-
-One caution: use the order, not the numbers. The model's chances of lasting run about 6.5 points high.
-
-And the check is concrete. In January 2025, Taiwan's place on the list would have raised one question: are our own resin shipments from Taiwan slowing too?
-
-A small importer can simply check them all.
-
-**If asked**
-- How much wasted effort does it save? A wasted check is one on a decline that comes back by itself. With biggest drop first, about 3 in 10 checks are wasted (29.7 percent). With the model, fewer than 2 in 10 (17.7 percent). That's about 40 percent fewer wasted calls to buyers.
-- Where do the 30 fewer checks come from? To find the same 154 lasting declines, biggest drop first needs about 217 checks; the model needs 187. That's over five years of all U.S. duty cases.
-- Can you put a dollar figure on it? Not without an importer's cost per check and per missed loss. That's what a pilot would measure. For scale, McKinsey estimates that supply disruptions cost the average company about 44 percent of one year's profit over a decade (McKinsey Global Institute, 2020).
-- What does "6.5 points high" mean? On average, declines recovered 6.5 points more often than the model's chances said. The order is still good, so rank with the chances; don't read them as exact probabilities.
-
-### Slide 17. The limits
-
-Now the limits.
+Before we recommend anything, the limits.
 
 First, we chose month 4 and the model after looking at these years, so 82 percent may be optimistic.
 
@@ -275,7 +263,7 @@ Third, import records show the declared origin. Goods rerouted through another c
 
 And fourth, no importer has used the list yet. The first real test is on the next slide.
 
-### Slide 18. The frozen forecast
+### Slide 17. The frozen forecast
 
 How will we know it works on new cases?
 
@@ -283,14 +271,35 @@ On November 15 we froze a forecast: 197 declines, ranked before anyone knew how 
 
 After that, a pilot: one importer, six months, and we count how often its top-fifth checks find its own supply slowing.
 
-So, borrowed or real? For these duties, mostly real: 57 percent never recovered.
+Until then, the evidence is the 44 past lists. So what do we recommend today?
 
-For a business, that matters because approving a new supplier can take up to 18 months. Our list flags them at month 4, about 14 months before the answer is clear. Of every 10 declines you check, guess at random and 6 turn out to be lasting losses. Start with the biggest drops, 7. Use the model, 8.
+**If asked**
+- Why 184 and not 197? One month's list, 13 declines, already had its outcome public when we froze it.
 
-For a data scientist: it does that from public data alone, in a test where the model never saw the future, it beats the obvious rule, and it's now frozen on cases nobody has seen yet.
+### Slide 18. Our recommendation
+
+Here's what lands on the analyst's desk. This is the real list for January 2025, the month we started with. Remember: 36 declines, and time for 7 checks. Which 7? These 7. Taiwan is second.
+
+Our recommendation, in plain English. Each month, check the top fifth of the list now. For each one, ask your buyers: are our own shipments from that country slowing? If so, start qualifying another supplier, because that can take up to 18 months.
+
+Wait on the rest, and look again next month, when Census updates the list.
+
+And trust the order, not the percentages.
+
+This is for duties on one country, like ours. With no list at all, assume a decline lasts. Most do.
+
+Done this way, of every 10 declines you check, guess at random and 6 turn out to be lasting losses. Start with the biggest drops, 7. Use the model, 8. Or the same finds with about 30 fewer checks.
+
+So, borrowed or real? For these duties, mostly real: 57 percent never recovered. And for the data scientists: the model does this from public data alone, in a test where it never saw the future, and it's now frozen on cases nobody has seen yet.
 
 Thank you. We're happy to take questions.
 
 **If asked**
+- Why trust the order but not the percentages? The model's chances of lasting run about 6.5 points high: on average, declines recovered 6.5 points more often than the chances said. The order is still good.
+- How much wasted effort does it save? A wasted check is one on a decline that comes back by itself. With biggest drop first, about 3 in 10 checks are wasted (29.7 percent). With the model, fewer than 2 in 10 (17.7 percent). That's about 40 percent fewer wasted calls to buyers.
+- Where do the 30 fewer checks come from? To find the same 154 lasting declines, biggest drop first needs about 217 checks; the model needs 187. That's over five years of all U.S. duty cases.
+- Can you put a dollar figure on it? Not without an importer's cost per check and per missed loss. That's what a pilot would measure. For scale, McKinsey estimates that supply disruptions cost the average company about 44 percent of one year's profit over a decade (McKinsey Global Institute, 2020).
 - Why does warning time matter so much? Yossi Sheffi at MIT calls it detection lead time: the time between seeing a disruption coming and its full impact is what lets a company prepare (MIT Sloan Management Review, 2015). Our list is meant to add that time.
-- Why 184 and not 197? One month's list, 13 declines, already had its outcome public when we froze it.
+- Is it 57 or 62 percent that last? Two counts. 57 percent is the 380 cases, every year, one count per case, including cases that never fell. 62 percent is the 936 entries on the 2020 to 2025 lists, which hold only declines still down at month 4.
+- Why is Brazil's ferrosilicon on the list twice? It's two product codes, each its own decline.
+- What about a small importer? One that buys only a few of the listed products can simply check them all. The order matters when the list is long.

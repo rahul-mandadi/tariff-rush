@@ -6,12 +6,15 @@ f2_outcomes: the outcomes by month 18, real cases against the fake date, with th
 the same order on both bars (Kylie Bemis found the Presentation 2 version, t5_outcomes, confusing).
 f3_taiwan and f4_two_orders: t6_taiwan_later and t9_two_orders redrawn with the deck's words, "before
 level" for the pre-duty share (the talk figures say "earlier level"); same data, same checks.
-t5_outcomes and the other talk figures are unchanged.
+f5_aftermath: t4_aftermath redrawn with the line labeled "duty stayed", the words of the slide title and
+script ("became permanent" overstated it: orders come up for review every five years); same data.
+t4_aftermath, t5_outcomes and the other talk figures are unchanged (the frozen Presentation 2 builders use
+them).
 
-Reads:  results/recovery_benchmark_fall20.csv, panel/adcvd_stacks_decision.parquet,
+Reads:  results/itc_compare_paths.csv, results/adcvd_stacked_paths.csv, results/recovery_benchmark_fall20.csv, panel/adcvd_stacks_decision.parquet,
         recovery_pairs_decision_fall20.csv, results/review_queue_watchlist.csv
 Writes: slides/fig/f1_label_sketch.png, slides/fig/f2_outcomes.png, slides/fig/f3_taiwan.png,
-        slides/fig/f4_two_orders.png
+        slides/fig/f4_two_orders.png, slides/fig/f5_aftermath.png
 Run:    python3 slides/fig_final.py      (from the repo root)
 """
 import matplotlib
@@ -171,3 +174,30 @@ ax.set_ylabel("model's chance it\ndoes not recover, %")
 ax.grid(axis="y", color="#E3E5E8", lw=1)
 ax.set_axisbelow(True)
 save(fig, "f4_two_orders")
+
+# ---------------------------------------------------------------- f5: where the duty stayed (t4_aftermath relabeled)
+pct_ = lambda b_: 100 * (np.exp(b_) - 1)  # noqa: E731
+p_ = pd.read_csv("results/itc_compare_paths.csv")
+o = p_[(p_.outcome == "PPML value, zeros in") & (p_["sample"] == "final stage: order")].set_index("k")
+q_ = pd.read_csv("results/adcvd_stacked_paths.csv")
+fk = q_[(q_.outcome == "PPML value, zeros in") & (q_["sample"] == "placebo, 24 months earlier")].set_index("k")
+fig, ax = plt.subplots(figsize=(12, 4.6))
+ax.axhline(0, color=GREY, lw=1.2)
+ax.axvline(0, color=INK, ls="--", lw=1.6)
+ax.text(0.3, 27, "duty starts", fontweight="600", va="top")
+ax.fill_between(o.index, pct_(o.coef - 1.96 * o.se), pct_(o.coef + 1.96 * o.se), color=RED, alpha=.12, lw=0)
+ax.plot(fk.index, pct_(fk.coef), color=GREY, lw=2.6, ls="--")
+ax.plot(o.index, pct_(o.coef), color=RED, lw=3.4)
+end = o.index.max()
+ax.annotate("duty stayed", (end, pct_(o.coef[end])), xytext=(10, 0), textcoords="offset points",
+            va="center", color=RED, fontweight="600")
+ax.annotate("fake date, 2 years earlier", (end, pct_(fk.coef[end])), xytext=(10, 6), textcoords="offset points",
+            va="center", color=GREY, fontweight="600")
+ax.set_xlim(-12.5, 18.5)
+ax.set_ylim(-56, 30)
+ax.set_xticks([-12, -6, 0, 6, 12, 18])
+ax.set_xlabel("months from the duty")
+ax.set_ylabel("% vs other countries\nselling the same product")
+ax.grid(axis="y", color="#E3E5E8", lw=1)
+ax.set_axisbelow(True)
+save(fig, "f5_aftermath")

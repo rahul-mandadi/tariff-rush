@@ -304,7 +304,7 @@ assert (per["2025-08"], fz[fz.decision_month == "2025-08"].month_18.iloc[0], fz.
 s = prs.slides.add_slide(BLANK)
 chrome(s, names=False)
 txt(s, "Borrowed or Real?", X0, 1.95, CW, 1.0, 48, bold=True)
-txt(s, "Which import declines last after a U.S. trade duty, and which to check first", X0, 3.0, CW, 0.7,
+txt(s, "Which import declines last after a U.S. trade duty,\nand which to check first", X0, 3.0, CW, 0.7,
     26, color=RED)
 txt(s, "Rahul Reddy Mandadi   +   Raunaksingh Khalsa", X0, 4.15, CW, 0.5, 20, bold=True)
 txt(s, "DS 5500 Data Science Capstone   |   Final presentation   |   December 2026", X0, 4.67, CW, 0.5, 15,
@@ -348,7 +348,9 @@ bullets(s, [
     "**The score:** precision. Of the declines checked, the share that really lasted.",
     f"**Not accuracy:** {pct(P_RAND)} last anyway, so \"it always lasts\" is {pct(P_RAND)} accurate, and useless.",
 ], size=22, step=0.82)
-caption(s, "Borrowed: the decline passes. Real: the country has not recovered by month 18.")
+caption(s, "Borrowed: the decline passes. Real: the country has not recovered by month 18.\n"
+           "**What's new:** earlier studies measure the average fall (Prusa, 2001; Besedeš and Prusa, 2017). "
+           "We predict which falls last.")
 
 # ================================================================ METHODS
 # ---------------------------------------------------------------- 6 what we predict
@@ -446,7 +448,7 @@ caption(s, f"**Fig. 4.** The data and the test years: {int(cap.cases.iloc[0])} c
 # ================================================================ RESULTS
 # ---------------------------------------------------------------- 11 the aftermath
 s = slide("Where the duty stayed, that country's imports fell about 31% compared with rivals; on a fake date, no drop", 3)
-picture(s, "t4_aftermath.png")
+picture(s, "f5_aftermath.png")
 caption(s, "**Fig. 5.** Red: 326 cases where the duty stayed (shading: 95% interval). Grey: fake date. Earlier "
            "studies found falls of 30 to 50% (Prusa, 2001).")
 
@@ -477,19 +479,7 @@ caption(s, "**Table 2.** Precision at one in five. Permutation importance (shuff
            "the forecast gets): the latest published share matters most.")
 
 # ================================================================ DISCUSSION
-# ---------------------------------------------------------------- 16 for the analyst
-s = slide("For the analyst: check the top fifth of each month's list, and use the model's order, not its percentages",
-          4)
-bullets(s, [
-    "**Each month:** check the top fifth of the list; wait on the rest.",
-    f"**What it gains:** 8 in 10 checks find a lasting loss, against 7 in 10. Or the same finds with about "
-    f"{round(FEWER, -1):.0f} fewer checks.",
-    f"**Use the order, not the numbers:** its chances of lasting run {100 * GAP:.1f} points high.",
-    "**The question it raises:** \"are our own resin shipments from Taiwan slowing too?\"",
-], size=22, step=0.82)
-caption(s, "A small importer can check every listed product. The order matters when the list is long.")
-
-# ---------------------------------------------------------------- 17 the limits
+# ---------------------------------------------------------------- 16 the limits
 s = slide("The limits: tested only on past cases, and on countries rather than a company's own suppliers", 4)
 bullets(s, [
     "**Month 4 and the model were chosen** with these years in view, so 82% may be optimistic.",
@@ -499,7 +489,7 @@ bullets(s, [
 ], size=22, step=0.82)
 caption(s, "The first test on outcomes nobody has seen: the frozen forecast, next slide.")
 
-# ---------------------------------------------------------------- 18 the frozen forecast
+# ---------------------------------------------------------------- 17 the frozen forecast
 s = slide("How we will know it works on new cases: a forecast frozen on November 15, scored as new data arrives", 4)
 boxes(s, [
     ("Frozen", f"**{len(fz)} declines** ranked on November 15, 2026. {len(fz) - per['2025-07']} will be scored."),
@@ -507,8 +497,37 @@ boxes(s, [
     ("Then, a pilot", "One importer, six months: how often do its top-fifth checks find its own supply "
                       "slowing?"),
 ], height=3.2, size=19)
-caption(s, "**Borrowed or real?** Mostly real. At month 4, about 14 months early: of every 10 declines checked, "
-           f"{round(10 * P_RAND)} turn out to last if picked at random, {round(10 * P_DROP)} by biggest drop, "
+caption(s, "Until those results arrive, the evidence is the 44 past lists.")
+
+# ---------------------------------------------------------------- 18 the recommendation: what lands on the desk
+# the real month-4 list for January 2025 (the month set up on slide 4 and paid off on slide 13), as the
+# analyst would have seen it: no outcomes, only the order and what to do
+NAME = {"Ferrosilicon": "Ferrosilicon", "Epoxy Resins": "Epoxy resins",
+        "2,4-Dichlorophenoxyacetic Acid": "2,4-D weed killer", "Ceramic Tile": "Ceramic tile"}
+top7 = jan.sort_values("rank").head(7)
+assert list(top7["rank"]) == list(range(1, 8)) and len(jan) - 7 == 29
+s = slide("Our recommendation: each month, check the top fifth of the list now, and wait on the rest", 4)
+rows = [["Rank", "Product", "Country", "Share now, % of\nbefore level", "What to do"]]
+# a product from a country listed twice is two product codes (Brazil's ferrosilicon: 7202.21.10 and .50)
+twice = top7.duplicated(["product", "country"], keep=False)
+assert twice.sum() == 2
+rows += [[str(r["rank"]), NAME[r["product"]] + (" (2 codes)" if twice[i] else ""), r.country,
+          pct(r.latest_vs_pre), "**Check now**"] for i, r in top7.iterrows()]
+rows.append(["8 to 36", "29 more declines", "", "", "Wait"])
+mark = tuple(i for i, r in enumerate(rows) if i and r[2] == "Taiwan")
+table(s, rows, X0, Y_BODY, [0.85, 2.3, 1.45, 1.6, 1.4], size=15, head_size=12, row_h=0.42, head_h=0.55,
+      mark=mark, left=(1, 2))
+RX = X0 + 7.95
+txt(s, "January 2025, as the analyst saw it", RX, Y_BODY, CW - 7.95, 0.4, 15, bold=True)
+for y, line in [(2.6, "**Check now:** is your own supply from that country slowing? "
+                       "If so, line up another supplier."),
+                (3.7, "**Wait:** look again next month, when Census updates the list."),
+                (4.5, "**Trust the order,** not the percentages."),
+                (5.3, "**No list?** Assume a decline lasts. Most do.")]:
+    txt(s, line, RX, y, CW - 7.95, 1.4, 16, color=GREY, spacing=1.1)
+caption(s, "**Table 3.** January 2025, top 7 by the model. **Borrowed or real?** Mostly real. At month 4, about "
+           "14 months early: of every 10 declines checked, "
+           f"{round(10 * P_RAND)} turn out to last if picked at random, {round(10 * P_DROP)} by biggest drop first, "
            f"{round(10 * P_MOD)} with the model.")
 
 # ================================================================ speaker notes, from the script
@@ -568,10 +587,10 @@ TERMS = [
     ("Before level", "the country's average share 18 to 13 months before the duty."),
     ("Fell", "within 6 months, share more than a fifth below the before level."),
     ("Recovered", "back at or above the before level 3 months in a row by month 18."),
-    ("Decline", "one product from one country that fell and has not recovered yet: what the list ranks."),
+    ("Decline", "one product from one country that fell and has not recovered yet. The list ranks these."),
     ("Check", "the analyst looks into a decline with the company's own supply records."),
     ("Month 4", "four months after the duty starts; Census has published about two months since."),
-    ("Biggest drop first", "the rule with no model: check the largest falls in share first."),
+    ("Biggest drop first", "the rule with no model. Check the largest falls in share first."),
     ("Precision", "of the declines checked, the share that had not recovered by month 18."),
     ("Fake date", "every step repeated two years before the duty, where no drop should appear."),
 ]
