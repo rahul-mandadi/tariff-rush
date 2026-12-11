@@ -38,7 +38,7 @@ From the repository root. Raw caches are git-ignored and rebuilt by the first st
 7. `forecast/prediction_test.py`, `forecast/prediction_stage2.py`, `forecast/prediction_landmark.py`, `forecast/calibrated_lookup.py`, `forecast/decision_value.py`, `forecast/review_queue.py`: the forecasts, their evaluation and the month-4 review queue; then the methodology study: `forecast/feature_ladder.py`, `forecast/review_queue_curves.py`, `forecast/model_explain.py`, `forecast/model_calibration.py`, `forecast/model_recalibration.py`, `forecast/model_family_check.py`, `measure/window_sensitivity.py` (the pre-duty window, exploratory). `frozen_forecast.py` made the frozen forecast on 2026-11-15 and must not be rerun over it; `frozen_forecast_check.py` scores it as outcomes arrive.
 8. `events/build_301_lists.py`, `section301/sec301_benchmark.py`, `section301/sec301_transfer_test.py`: Section 301.
 9. `measure/coverage_share.py`, `data/copper_split.py`: coverage and copper.
-10. `slides/fig_stacked.py`, `slides/fig_sankey.py`, `build_final_report.py`, `slides/build_deck2b.py`, `slides/build_deck_final.py`: figures, report PDF, decks.
+10. `slides/fig_stacked.py`, `slides/fig_sankey.py`, `build_final_report.py`: figures and the report PDF. The final presentation as delivered on December 4, 2026: `slides/fig_talk.py` and `slides/fig_final.py` (its figures), then `slides/build_deck3.py`, which writes `slides/Mandadi_Khalsa_Presentation3.pptx` with speaker notes from `slides/P3_SCRIPT.md`. `slides/build_deck2b.py` and `slides/build_deck_final.py` built earlier decks.
 
 Checks: `python3 -m pytest tests -q` (78 tests: timing rules, headline and table numbers, the November 2026 fixes, critical-circumstances side notices and findings, the review queue, the methodology study, the report's Appendix K, the pre-duty window check; the panel-based ones skip if the
 ignored parquet files are absent). One of them was confirmed to fail on the hindsight panels, so it
@@ -128,12 +128,8 @@ The same case, product 9404.29.10 (mattresses, other), at the ITC vote (`forecas
 - The Section 301 product lists come from the 2026 tariff schedule; product exclusions are not
   removed.
 
-## What still needs you
+## Status
 
-- **Deck PDFs**: PowerPoint's and Keynote's scripted exports both stall on a dialog. Open
-  `slides/Mandadi_Khalsa_Presentation2_v2.pptx` (14 slides) and
-  `slides/Mandadi_Khalsa_Final_Presentation.pptx` (18 slides) and use File > Export > PDF.
-- **Length limits**: the only written limit found locally is Report 1's (five pages excluding
-  references and appendix, recorded in `docs/history/REPORT_STATUS.md`). The final report follows it; check the
-  final's own instructions, and the presentation time limit, against Kylie's announcement.
-- **Merge** `feature/event-table` into `main` when the above is done (fast-forward).
+Final presentation delivered December 4, 2026 (`slides/Mandadi_Khalsa_Presentation3.pptx`). The frozen
+forecast's first list has resolved; `docs/FROZEN_FORECAST_NOTE.md` records the interim score and
+`frozen_forecast_check.py` scores the rest as Census publishes the outcome months, through 2027.

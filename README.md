@@ -7,11 +7,15 @@ DS 5500 Data Science Capstone, Northeastern University, Fall 2026
 
 ## Abstract
 
-A U.S. importer sees shipments from one country slow after a new import tax takes effect. Should its analyst look into another supplier, or is this a dip that will pass? We studied 502 U.S. trade duty cases using monthly import records. In 57 percent of the cases we could classify, the country lost market share and still hadn’t regained it 18 months after the duty began. Four months into a duty, public records already offered clues about which declines would last. We tested two ways an analyst could choose what to investigate across 44 monthly lists. With time to check one in five entries, starting with the biggest drops would have found about 132 lasting declines. Our forecast would have found about 154 with the same time budget. These are results from past cases. Analysts have yet to try the list in their own work.
+A U.S. antidumping or countervailing duty taxes one product from one country, such as mattresses from Vietnam. Imports from that country often fall. Earlier studies measured that fall on average, but a buyer needs to know whether a particular decline will last. Approving a new supplier can take up to 18 months, so waiting to find out is costly. We call a decline that passes borrowed and one that lasts real. We asked whether public data, four months into a duty, can tell them apart. We matched 502 U.S. duty cases since 2015 to 15.9 million monthly import records from the Census Bureau. We compared each named country with untaxed countries selling the same product and repeated the comparison on a fake date two years earlier. We then trained a gradient boosting classifier on older cases to rank each month's declines by their chance of lasting. Where the duty stayed, the named country's imports ran about 31 percent below its rivals'. Across the 380 cases we could classify, 57 percent hadn't recovered by month 18, against 21 percent on the fake date. On 44 past monthly lists, 82 percent of the model's top fifth lasted. Ranking by the largest drop so far gave 70 percent, and random order 62 percent. The model's lead was 12 points (90 percent interval 3.9 to 15.7). A decline after a duty is more often real than borrowed, and an importer watching many products can use the ranking to decide which ones to check first.
 
 The write-up is [FINAL_REPORT.md](FINAL_REPORT.md) (built to `Mandadi_Khalsa_Final_Report.pdf` by
-`build_final_report.py`). The decks are `slides/Mandadi_Khalsa_Presentation2_v3.pptx` (Presentation 2, with its spoken
-script in `slides/P2_SCRIPT.md`) and `slides/Mandadi_Khalsa_Final_Presentation.pptx`.
+`build_final_report.py`). The final presentation, as delivered on December 4, 2026, is
+`slides/Mandadi_Khalsa_Presentation3.pptx`, built by `slides/build_deck3.py` (run `slides/fig_talk.py` and
+`slides/fig_final.py` first) with its speaker notes from `slides/P3_SCRIPT.md`; `slides/P3_READING_COPY.md` is
+the same talk with a per-slide clock. Presentation 2 is `slides/Mandadi_Khalsa_Presentation2_v3.pptx` (script in
+`slides/P2_SCRIPT.md`). `slides/Mandadi_Khalsa_Final_Presentation.pptx` is an early draft of the final deck,
+kept for the record; its numbers predate the November 2026 fixes.
 
 ## Repository map
 
@@ -96,6 +100,59 @@ once published), and comparison countries not yet named in another case.
 
 ## Reproducing
 
+### Setup and run, step by step
+
+1. **Environment.** Python 3.12 (the results were made with 3.12.4). From the repository root:
+
+   ```bash
+   python3 -m venv .venv
+   source .venv/bin/activate
+   pip install -r requirements.txt
+   ```
+
+2. **Census API key.** Free, from https://api.census.gov/data/key_signup.html (it arrives by email).
+   Keyless requests are refused. Export it for the download step:
+
+   ```bash
+   export CK=<your key>
+   ```
+
+3. **Download the import data.** About 1 GB and roughly an hour the first time; months already on disk are
+   skipped. The duty notices, ITC outcomes and Census release dates are already in `events/` and
+   `census_release_calendar.csv`, so nothing else needs fetching.
+
+   ```bash
+   python3 data/harvest_hs10.py      # panel/hs10/, one file per month, 2015-01 to 2026-09
+   python3 data/build_panel_hs8.py   # panel/hs8/, the 8-digit product x country x month panel
+   ```
+
+   The reported results use data through August 2026. `data/harvest_hs10.py` also fetches September
+   2026; move `panel/hs8/2026-09.parquet` into `panel/hs8/post_freeze/` before step 4 to match them
+   exactly (the pipeline reads only `panel/hs8/*.parquet`).
+
+4. **Run the analysis.** About an hour; stops at the first failure and logs each step to `logs/run_all/`.
+
+   ```bash
+   python3 run_all.py            # --list shows the steps, --from <script> resumes
+   ```
+
+5. **Check it.**
+
+   ```bash
+   python3 -m pytest tests -q
+   ```
+
+   The headline review-list result is in `results/review_queue_eval.csv` (capacity 0.2: forecast
+   precision 0.823, latest share 0.703). `HANDOFF.md` traces one case and one prediction end to end.
+
+6. **Report.** `python3 build_final_report.py` renders `FINAL_REPORT.md` to PDF with headless Google
+   Chrome and needs `pdfinfo` (poppler) for the page count.
+
+Do not rerun `frozen_forecast.py`; `frozen_forecast_check.py` scores the frozen forecast as outcomes
+are published (see `docs/FROZEN_FORECAST_NOTE.md`).
+
+### Details
+
 Large raw caches are not tracked (`.gitignore`); the acquisition scripts rebuild them. Fetching needs a
 free Census API key in the `CK` environment variable, for example `CK=<key> python3 data/harvest_hs10.py`.
 Every script runs from the repository root, for example `python3 forecast/prediction_landmark.py`,
@@ -111,13 +168,13 @@ It does not fetch data and does not touch the frozen forecast. The full order, f
 | duty notices | `events/harvest_adcvd.py`, `events/parse_adcvd.py`, `events/parse_margins.py` | `events/adcvd_events.csv`, products, preliminary duty rates |
 | aftermath | `measure/adcvd_stacked.py` (about 10 to 40 minutes), `measure/adcvd_stacked_qty.py`, `data/analysis_panel.py`, `report1/adcvd_analysis.py` | stacked event study, quantity check, retroactivity split |
 | final outcomes | `events/itc_check.py`, `events/itc_audit.py`, `measure/itc_compare.py` | ITC verdicts, the no-injury audit, order against no-injury |
-| outcome rates | `measure/recovery_benchmark.py --fall 0.2` (also 0.1, 0.3), `measure/recovery_by_final_stage.py` | the four outcome shares, Kaplan-Meier recovery |
+| outcome rates | `measure/recovery_benchmark.py --fall 0.2` (also 0.1, 0.3), `measure/recovery_by_final_stage.py`, `measure/stakes_check.py` | the four outcome shares, Kaplan-Meier recovery, the yearly import value of the named products (an upper bound) |
 | forecasts | `events/build_release_calendar.py`, `measure/build_decision_stacks.py`, `forecast/prediction_test.py`, `forecast/prediction_stage2.py`, `forecast/prediction_landmark.py`, `forecast/calibrated_lookup.py`, `forecast/decision_value.py`, `forecast/review_queue.py` | decision-time panels; day-one, at-the-fall, ITC-vote and monthly forecasts; the lookup; decision value; the month-4 review queue |
 | methodology study (`docs/SCOPE.md` section 5) | `forecast/feature_ladder.py`, `forecast/review_queue_curves.py`, `forecast/model_explain.py`, `forecast/model_calibration.py`, `forecast/model_recalibration.py`, `forecast/model_family_check.py`, `measure/window_sensitivity.py` | where the forecast's information comes from; the capacity curve and months 6 and 8; what drives it; calibration and errors; recalibration on earlier years (exploratory); elastic net and random forest as a check; the months that set the pre-duty level (exploratory) |
 | frozen forecast | `frozen_forecast.py` (made 2026-11-15, do not rerun), `frozen_forecast_check.py` (run as outcomes arrive) | a ranking of 197 relationships in 12 monthly lists whose outcomes were unknown when committed; the 184 in the 11 lists whose outcome months were still unpublished are scored: the one test not run on years already looked at |
 | Section 301 | `events/build_301_lists.py`, `section301/sec301_benchmark.py`, `section301/sec301_transfer_test.py` | product lists, outcomes, transfer tests |
 | coverage | `measure/coverage_share.py`, `data/copper_split.py` | how much of a category a list names; copper |
-| outputs | `slides/fig_stacked.py`, `slides/fig_sankey.py`, `slides/fig_funnel.py` (notices to cases), `slides/fig_taiwan_example.py` (the report's opening example), `slides/fig_talk.py` (Presentation 2 v3 figures), `build_final_report.py`, `slides/build_deck2c.py` with `slides/write_script2.py` (Presentation 2 v3 and its spoken script), `slides/build_deck_final.py` | figures, report PDF, decks |
+| outputs | `slides/fig_stacked.py`, `slides/fig_sankey.py`, `slides/fig_funnel.py` (notices to cases), `slides/fig_taiwan_example.py` (the report's opening example), `slides/fig_talk.py` (Presentation 2 v3 figures), `build_final_report.py`, `slides/build_deck2c.py` with `slides/write_script2.py` (Presentation 2 v3 and its spoken script), `slides/build_deck_final.py` (early draft of the final deck), `slides/fig_final.py` and `slides/build_deck3.py` (the final presentation as delivered) | figures, report PDF, decks |
 | category level (appendix) | `data/eda_summary.py`, `data/chapter_quantity.py` (chapter tables in `eda/`, from the HS8 panel), `slides/fig_units.py`, `data/pharma_mix.py`, `data/deflation_check.py` | the dollars-against-quantity comparison; the import-price check (BLS series kept in `eda/bls_import_prices.csv`) |
 | broad tariff actions (Report 1, not reported in the final) | `data/harvest.py`, `data/assemble.py` (HS2 panel), `events/harvest_fr.py`, `events/fetch_text.py`, `events/build_event_table.py`, `events/fix_effective_dates.py`, `coverage/*.py`, `report1/build_treatment.py`, `report1/within_product_test.py`, `report1/event_study.py` | the tariff-action table and the rush analysis whose source documents the final audit found wrong |
 | earlier decks and Report 1 | `report1/adcvd_event_study.py`, `slides/fig_event.py`, `slides/gen_figures.py`, `slides/fig_copper_split.py`, `slides/build_deck.py`, `slides/build_deck2.py`, `slides/build_deck2b.py`, `report1/build_report.py` | Presentation 1, Presentation 2 as first submitted and its v2 resubmission, Report 1's PDF |

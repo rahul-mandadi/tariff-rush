@@ -1,2 +1,4 @@
-status,resolved_queues,relationships
-no queue resolved yet,0,0
+status,resolved_queues,relationships,ranking,not_back_among_reviewed,lo,hi,vs_latest,vs_latest_lo,vs_latest_hi
+interim,1,37,forecast,1.0,1.0,1.0,0.3125000000000001,0.0,0.3125000000000001
+interim,1,37,latest share,0.6874999999999999,0.6874999999999999,1.0,,,
+interim,1,37,random order,0.6756756756756757,0.5,0.7222222222222222,,,
