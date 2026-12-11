@@ -1,16 +1,17 @@
 # tariff-rush
 
-**Borrowed or Real: what happens to a supplier's U.S. trade after a duty**
+**Will a Country Regain Its Share of U.S. Imports After a Duty?**
 
 Rahul Reddy Mandadi, Raunaksingh Khalsa
 DS 5500 Data Science Capstone, Northeastern University, Fall 2026
 
 ## Abstract
 
-A U.S. antidumping or countervailing duty taxes one product from one country, such as mattresses from Vietnam. Imports from that country often fall. Earlier studies measured that fall on average, but a buyer needs to know whether a particular decline will last. Approving a new supplier can take up to 18 months, so waiting to find out is costly. We call a decline that passes borrowed and one that lasts real. We asked whether public data, four months into a duty, can tell them apart. We matched 502 U.S. duty cases since 2015 to 15.9 million monthly import records from the Census Bureau. We compared each named country with untaxed countries selling the same product and repeated the comparison on a fake date two years earlier. We then trained a gradient boosting classifier on older cases to rank each month's declines by their chance of lasting. Where the duty stayed, the named country's imports ran about 31 percent below its rivals'. Across the 380 cases we could classify, 57 percent hadn't recovered by month 18, against 21 percent on the fake date. On 44 past monthly lists, 82 percent of the model's top fifth lasted. Ranking by the largest drop so far gave 70 percent, and random order 62 percent. The model's lead was 12 points (90 percent interval 3.9 to 15.7). A decline after a duty is more often real than borrowed, and an importer watching many products can use the ranking to decide which ones to check first.
+Approving a new supplier can take months. When imports from one country fall after a new duty, a buyer has to decide how long to wait before looking elsewhere. Some countries regain their share within months. Others are still well below their earlier share a year and a half later. We matched 502 U.S. trade cases to 15.9 million monthly import records and followed each country relative to other suppliers of the same product. In 57 percent of the 380 cases we could classify, the country's share fell and had not recovered by month 18. We then tested whether an analyst could spot those lasting declines four months into a duty. Using only information available at the time, we reconstructed 44 monthly lists and ranked the declines by their estimated chance of lasting. Reviewing the top fifth of each list meant about 187 reviews. The model would have identified about 154 lasting declines, roughly 22 more than the 132 found by starting with the largest drops.
 
-The write-up is [FINAL_REPORT.md](FINAL_REPORT.md) (built to `Mandadi_Khalsa_Final_Report.pdf` by
-`build_final_report.py`). The final presentation, as delivered on December 4, 2026, is
+The final report as submitted (Report 3) is [report3/REPORT3.md](report3/REPORT3.md), built to a PDF by
+`python3 report3/build_report3.py`. [FINAL_REPORT.md](FINAL_REPORT.md) is the longer technical write-up with every
+appendix (A to K); the tests check its tables against the result CSVs. The final presentation, as delivered on December 4, 2026, is
 `slides/Mandadi_Khalsa_Presentation3.pptx`, built by `slides/build_deck3.py` (run `slides/fig_talk.py` and
 `slides/fig_final.py` first) with its speaker notes from `slides/P3_SCRIPT.md`; `slides/P3_READING_COPY.md` is
 the same talk with a per-slide clock. Presentation 2 is `slides/Mandadi_Khalsa_Presentation2_v3.pptx` (script in
@@ -21,7 +22,8 @@ kept for the record; its numbers predate the November 2026 fixes.
 
 | where | what is there |
 |---|---|
-| `FINAL_REPORT.md`, `HANDOFF.md` | the final write-up; how every headline number is built, with one case and one prediction traced end to end |
+| `report3/` | the final report as submitted (`report3/REPORT3.md`) and its PDF builder |
+| `FINAL_REPORT.md`, `HANDOFF.md` | the full technical write-up with all appendices; how every headline number is built, with one case and one prediction traced end to end |
 | `run_all.py` | reruns the analysis in order, from the stacked panels to the figures (see Reproducing) |
 | `data/` | fetching the Census trade data, building the product-level panel, and the category-level checks |
 | `measure/` | the main measurement: the comparison against rival countries, the four outcomes, the panels the forecasts use |
@@ -145,8 +147,9 @@ once published), and comparison countries not yet named in another case.
    The headline review-list result is in `results/review_queue_eval.csv` (capacity 0.2: forecast
    precision 0.823, latest share 0.703). `HANDOFF.md` traces one case and one prediction end to end.
 
-6. **Report.** `python3 build_final_report.py` renders `FINAL_REPORT.md` to PDF with headless Google
-   Chrome and needs `pdfinfo` (poppler) for the page count.
+6. **Report.** `python3 report3/build_report3.py` renders the final report, `report3/REPORT3.md`, and
+   `python3 build_final_report.py` renders the technical write-up, `FINAL_REPORT.md`. Both use headless Google
+   Chrome and need `pdfinfo` (poppler) for the page count.
 
 Do not rerun `frozen_forecast.py`; `frozen_forecast_check.py` scores the frozen forecast as outcomes
 are published (see `docs/FROZEN_FORECAST_NOTE.md`).
