@@ -3,8 +3,8 @@
 Generated from the speaker notes in `slides/Mandadi_Khalsa_Presentation2_v3.pptx`. Do not edit this
 file: change the notes in `slides/build_deck2c.py`, rebuild, then run `python3 slides/write_script2.py`.
 
-**1466 words.** At a careful 130 words a minute that is 11:17; at a normal 145, 10:07.
-Rahul, slides 1 to 8: 839 words, about 5:47. Raunak, slides 9 to 13: 627 words, about 4:19.
+**2215 words.** At a careful 130 words a minute that is 17:02; at a normal 145, 15:17.
+Rahul, slides 1 to 8: 1189 words, about 8:12. Raunak, slides 9 to 14: 1026 words, about 7:05.
 Per-slide times below are at the normal pace. Rehearse once with a clock.
 
 You do not have to say it word for word. Keep the numbers exact.
@@ -15,106 +15,166 @@ You do not have to say it word for word. Keep the numbers exact.
 
 ### Slide 1. Borrowed or Real
 
-*about 0:12*
+*about 0:21*
 
-We're Rahul and Raunak. Our project asks a simple question: when the U.S. puts a duty on imports, does the business come back afterwards, or is it gone?
+Hi everyone. We're Rahul and Raunak. Our project is called Borrowed or Real.
+
+The question is simple. After a trade duty, does the business come back?
+
+Spoiler: more than half the time, it doesn't. The rest of this talk is how we know, and how to tell which ones.
 
 ### Slide 2. What this project is about.
 
-*about 0:44*
+*about 1:23*
 
-Here's the project in three lines.
+So what is this project about? Three parts.
 
-The problem: when the U.S. puts a duty on a product from a country, that country's sales here often fall. Does that business come back once things settle, or is it gone for good?
+The problem. After a U.S. duty, imports from the named country, the one the duty names, often fall. That part is expected. The real question is: do they come back?
 
-Who needs to know: an analyst at a U.S. importer who keeps an eye on many product markets hit by duties. They can't dig into every decline, so they need to know which ones matter.
+That's our title. Borrowed: buyers bought early, or just paused, and will come back. Real: the business has moved somewhere else.
 
-And the data science problem: using only public trade data, predict which declines will last, and put them in order so the analyst checks those first.
+Who needs it. Picture an analyst at a U.S. importer. They watch many products hit by duties, and they can check only a few declines. If a drop will pass, they can wait. A lasting one may mean a new supplier, and qualifying one can take up to a year and a half. So knowing early matters.
+
+And the stakes are real. Each year, these duties hit up to about 17 billion dollars of imports. A typical case, about 90 million.
+
+The same list also fits anyone watching all U.S. imports, like a trade-credit insurer or a supply-risk service. For them, the whole monthly list is theirs.
+
+The data science problem. Predict which declines will last, from public trade data, and put those first on the analyst's list.
+
+Here's where the idea started.
 
 **If asked:**
 
-- If asked what changed since Presentation 1: we asked three questions then: can we see a rush coming, what happens after the duty, and how long it lasts. Published data could not separate a rush from ordinary growth, so we focused on the last two, using antidumping cases, and added the forecast.
+- If asked where the 17 billion comes from: imports from the named country in the named products, in the 12 months before each duty, 2016 to 2025. It's an upper bound, because notices list catch-all product codes. It leaves out the 2024 aluminum case, whose 96 codes alone would add about 70 billion. With it, 24 billion a year, under 1 percent of U.S. imports.
+- If asked whether an analyst could just check everything: for one importer, maybe; its own list is a handful. The order matters most when the list is long and time is short, like for someone watching all U.S. imports. And our first finding, that most declines last, holds either way.
+- If asked whether buyers really bought early: in copper, yes. In the duty cases we study, we found no clear rush. So for us, borrowed simply means the drop passes.
+- If asked what changed since Presentation 1: last time we asked three questions. Can we see a rush coming? What happens after the duty? How long does it last? Public data couldn't tell a rush apart from normal growth. So we focused on the last two, using antidumping cases, and added the forecast.
 
 ### Slide 3. Copper came back, but not the taxed part.
 
-*about 0:53*
+*about 0:48*
 
-Our title asks whether the drop is borrowed, meaning buyers bought early and will come back, or real, meaning the business has gone elsewhere.
+Copper came back, but not the taxed part. Copper is what got us started.
 
-Copper in 2025 started us on this. Total copper imports fell when the 50% duty started in August, then came back, so it looked borrowed. But split by what the duty taxed: wire, tubes and sheets fell to about half and stayed there, about 49 thousand tonnes a month before and 27 after. Refined copper wasn't taxed, and that's what came back.
+In August 2025 the U.S. put a 50% tariff on some copper products. Total copper imports fell, then came back. So it looked borrowed.
 
-So the total hid what happened to the taxed products: we need to look at the products a duty names. But copper is one material, with no untaxed country to compare against, so we turn to hundreds of past duty cases.
+But look at what the tariff actually taxed. In red, the taxed products, like wire, tubes and sheets. They fell from about 49 thousand tonnes a month to 27, and stayed there.
+
+In grey, not taxed: refined copper. That's what came back.
+
+So the total hid the real story. You have to look at the exact products a duty names. And one example proves very little, so we turned to hundreds of past duty cases.
 
 **If asked:**
 
-- If asked why copper, when the method uses antidumping cases: the 2025 copper duty taxed every country, so there is no untaxed supplier to compare with. Copper shows why we look at the products a duty names. The same reason keeps the 2025 tariffs out of the method.
+- If asked what the red line covers: the semi-finished copper the tariff named, like bars, wire, sheets, foil, tubes and fittings. Refined copper wasn't named.
+- If asked about the jump in refined copper just before the tariff: buyers brought copper in ahead of it. That's a different kind of tariff from the ones we study. In antidumping cases we find no clear rush.
+- If asked why copper, when the method uses antidumping cases: copper shows why we look at the exact products. Its tariff taxed every country, so there's no untaxed country to compare with. That's also why the 2025 tariffs are not in the method.
 
 ### Slide 4. What we did, in four steps.
 
-*about 0:41*
+*about 1:24*
 
-Here's everything we did, in four steps; the marker at the top of each slide shows where we are.
+Here's what we did, in four steps. The small marker at the top of every slide tells you which step we're on.
 
-One, collect: we read every duty notice since 2015 and matched 502 cases to monthly Census import data. Two, measure: what happened to each named country against its rivals. Three, predict: four months after a duty, rank the declines by how likely they are to last. Four, test: score that ranking on 44 past monthly lists.
+One, collect. 10,730 duty notices since 2015. Most are about old cases, like yearly reviews. What's left is 502 cases, each matched to U.S. imports.
 
-All four are done. One test is still running: a forecast we froze on November 15, which gets scored as Census publishes the data.
+Two, measure. The named country against its rivals, for 18 months after the duty. We use the cases with all 18 months of data.
+
+Three, predict. At month 4: each decline's chance of not coming back by month 18. It's a yes or no, because the analyst's choice is yes or no too: check it, or don't.
+
+Four, test. Each month's list, against a simple rule: check the biggest drops first. Our score: of the declines the analyst checks, how many really did not come back.
+
+The bars show the years. Monthly U.S. imports, January 2015 to August 2026. In red, the test: 44 monthly lists, 2020 to 2025.
+
+And a fair test: each year's lists are ranked by a model trained only on cases already finished, using data out by month 4. So the model never sees the answers before the exam.
+
+**If asked:**
+
+- If asked what "out by month 4" means: Census runs about two months behind. So at month 4 we use trade data through month 2, and notices published by the end of month 3.
+- If asked how many were scored: 198 cases, 936 product and country pairs.
+- If asked why 2015: the project started with the 2018 tariffs, and our first method needed three normal years before them. The data window stayed when we moved to antidumping cases.
+- If asked why 18 months: by then, the ones coming back have mostly come back. Of the countries that fell, 23 percent were back by month 12 and 25 percent by month 18. And the trade commission's final decision is public at about month 6, so month 18 is a year after the duty's fate is known.
 
 ### Slide 5. We follow one product from one country.
 
-*about 0:44*
+*about 0:53*
 
-Most tariffs in the news tax almost every country at once, so there's nobody untaxed to compare with. There's a narrower kind of duty, antidumping and countervailing duties, that names one product from one country: say, mattresses from Vietnam.
+Step two, measure. We follow one product from one country.
 
-Other countries keep selling mattresses here, so we follow Vietnam's share month by month against its rivals. Anything that hits the whole product, like inflation, cancels out.
+Why? Many tariffs in the news tax almost every country at once. That leaves nobody untaxed to compare with.
 
-We read every duty notice in the Federal Register since 2015 and matched them to Census trade data: 502 cases. As a check, we rerun everything on a fake date two years earlier, before any of these cases.
+Antidumping and countervailing duties are narrower: one product from one country, like mattresses from Vietnam. Antidumping answers goods sold below fair value. Countervailing answers goods helped by government subsidies.
 
-**If asked:**
+Rivals keep selling it. Other countries keep selling mattresses here. So we compare Vietnam's share of U.S. mattress imports with theirs, month by month. Anything that hits all mattresses, like inflation, cancels out.
 
-- antidumping duties answer sales below fair value; countervailing duties answer government subsidies.
+A check: the same method on a fake date, two years earlier. There was no duty yet, so nothing should happen. If our method still finds a drop there, the method is making it up.
 
 ### Slide 6. Where duties stayed: 31% below rivals.
 
-*about 1:08*
+*about 1:13*
 
-Here's what happens after the duty. Zero is the named country's usual position against its rivals before the case. Where the duty became permanent, the country fell about 31 percent against its rivals on average over the 18 months after, and it was still falling at the end, about 37 percent down in months 13 to 18.
+So what happens? Where duties stayed, the named country averaged 31 percent below its rivals over the 18 months after. Put simply: if its rivals sold the same as before, the named country sold about 31 percent less.
 
-The grey line is the fake date: same cases, same method, moved two years earlier, before any case. It doesn't show the drop; if anything it drifts up, about 6 percent. So the decline isn't something the method produces by itself. It still doesn't prove the duty alone caused it: which suppliers face a petition, and other changes at the same time, could matter too.
+Zero on this chart is where it stood against its rivals a year and a half before the duty.
 
-There's also no clear surge before the duty, so there's little buying ahead to pay back. And where the trade commission found no injury and lifted the duty, there's no lasting fall (backup slide).
+The red line is the 326 cases where the trade commission, the U.S. agency that votes on whether a duty stays, kept it. So it became permanent. By the last six months, it was about 37 percent below, and still falling. The shading is where the true value likely falls, a 95 percent range.
+
+The grey line is the fake date: the same method, two years earlier, on the 283 cases with enough earlier data. No drop. If anything, it drifts up about 6 percent. So the drop isn't something our method creates.
+
+One honest caveat: that still doesn't prove the duty alone caused it. Other things could matter, like which companies get named in a case.
 
 **If asked:**
 
-- minus 0.37 log points, standard error 0.065; fake date plus 0.06, standard error 0.03, on the 283 cases with enough earlier data.
-- If asked whether the country fell or its rivals grew: we measure its share against rivals, not its imports on their own. What we can add: the chance the product is traded at all falls 9 points, and quantity falls about as much as dollars. Where the trade went instead is a question we have not measured.
-- If asked about goods rerouted through a third country: Census records the declared country of origin, so relabelled goods would count as the third country's. We can't separate that; it's a limit.
+- If asked about a rush of buying before the duty: the red line sits a little above zero before, but there's no clear rush.
+- If asked what happens when the duty is lifted: no lasting fall. That group is small, 45 cases and mostly one aluminum investigation, so we don't lean on it. Backup slide 21.
+- If asked for the exact numbers: minus 0.37 log points, standard error 0.065. The fake date is plus 0.06, standard error 0.03, on the 283 cases with enough earlier data.
+- If asked whether the country fell or its rivals grew: we measure its share against its rivals, not its imports alone. Two things we can add. The chance the product is traded at all falls 9 points. And quantity falls about as much as dollars. Where the trade went instead, we have not measured.
+- If asked about goods rerouted through another country: Census records the declared country of origin. Relabeled goods would count as the other country's. We can't separate that. It's a limit.
 
 ### Slide 7. More than half did not come back.
 
-*about 0:52*
+*about 1:05*
 
-Now case by case. Here's what we mean by recovery. A country fell if its share dropped at least a fifth below where it was before the case. It came back if its share got back to that level and stayed there three months in a row, within 18 months.
+That was the average. Now case by case: more than half did not come back.
 
-Across 380 cases: 26 percent never fell, 17 percent fell and came back, and 57 percent fell and did not come back. 16 percent had no imports at all a year later. On the fake date, only 21 percent fell without coming back.
+First, what we mean. A country fell if, within six months, its share dropped at least a fifth below its level before the case. It came back if its share returned to that level and stayed there three months in a row, by month 18. One good month doesn't count.
 
-So for these duties, the answer to our title is closer to real than borrowed. But that's the average. Someone watching these markets needs to know which declines will last.
+These are the 380 cases with a full 18 months of data so far. 26 percent did not fall. 17 percent fell and came back. 57 percent fell and did not come back. That includes 16 percent where the country sold none of it at all in the last six months.
 
-### Slide 8. Which declines should an analyst check first?
+On the fake date, only 21 percent fell without coming back.
 
-*about 0:32*
-
-Back to our analyst. They can't look into every decline, so their question is: which ones first?
-
-Four months in, Census has usually published two months after the duty, and some declines are visible. Each month's list is every relationship that has fallen and not yet recovered.
-
-The simplest rule is to check the biggest drops first. That uses only public data and needs no model, so it's the bar our model has to clear.
-
-*Handoff:* Raunak will show how our model ranks that list, and whether it beats the biggest drops.
+So for these duties, the answer is closer to real than borrowed. But an analyst doesn't act on averages. They need to know which declines will last.
 
 **If asked:**
 
-- If asked what checking means: looking into that relationship with the company's own supplier information. What the analyst does next is not something we tested.
-- month 4 is a checkpoint we studied, not a business deadline. On the day the duty starts, case details like the duty rate don't predict recovery better than past averages, so we wait for some trade data.
+- If asked why 42 and 16 make 58: rounding. Unrounded, it's 57.3 percent.
+
+### Slide 8. Which declines should an analyst check first?
+
+*about 1:06*
+
+So which declines should an analyst check first? Here's one real month.
+
+Duties start. September 2024: new duties, including one on epoxy resins from Taiwan.
+
+Data arrives, but Census runs about two months behind. So by January 2025, month 4, the analyst can see the first three months after the duty.
+
+The list: 36 declines, fallen and not back yet. The analyst has time to check about seven. So, which seven?
+
+That's where our model comes in. The model ranks it: the most likely to last go first. The analyst checks the top seven.
+
+The answer comes at month 18, in March 2026. Six of the seven picks had not come back. That's our score for this month: six out of seven. Seven random picks would have found about four.
+
+But random is a low bar. The obvious rule: check the biggest drops first. Anyone can do that with public data. Our model has to beat it.
+
+*Handoff:* Raunak will show how our model orders that list, and whether it beats the biggest drops.
+
+**If asked:**
+
+- If asked whether the biggest-drop rule did as well this month: about as well. Ten declines were tied at no imports at all, and 8 of those 10 had not come back. The model's edge shows across all 44 lists, which Raunak covers.
+- If asked whether one importer would see 36 declines: no. This is the list across all U.S. imports, and January 2025 was a big month; a typical month has about 8. One importer sees only its own products, a handful at most. Someone watching all U.S. imports, like a trade-credit insurer, sees the whole list.
+- If asked what checking means: looking into that decline with the company's own supplier information. What the analyst does next, we did not test.
+- If asked why month 4: it's the first month the model ranks well, an AUC of 0.73 at month 3 and 0.795 at month 4. It comes before the trade commission's vote, which is never public by month 4. And the decision is still open: qualifying a new supplier can take up to 18 months. We picked month 4 with the accuracy in view, so months 6 and 8 are our checks.
 
 ---
 
@@ -122,96 +182,147 @@ The simplest rule is to check the biggest drops first. That uses only public dat
 
 ### Slide 9. How the model ranks each month's list.
 
-*about 0:58*
+*about 1:25*
 
-Thanks, Rahul. Here's how we get a ranking.
+Thanks, Rahul. How the model ranks each month's list, in three lines.
 
-For each relationship on the list, the model sees 23 inputs, all public on the decision date: the latest share Census has published, how the fall has gone so far, facts about the case like the duty rate, and what the market looked like before the case.
+First, 23 public inputs, in four groups. The market before, like how concentrated it was. The case, like the duty rate. The fall so far, like the latest share Census has published. And the month, with the trade commission's vote once it is public.
 
-The model is gradient boosting: many small decision trees, each correcting the ones before. It gives each relationship a chance of not recovering by month 18, and the list is sorted by that chance. Each prediction used only earlier cases whose outcomes were already public, the way an analyst would have had to do it.
+Second, gradient boosting. It's many small decision trees, each fixing the mistakes of the ones before. It gives each decline a chance of not coming back by month 18, and the list is sorted by that chance. Why boosting? We started with logistic regression, the simple standard. Boosting can learn a cutoff by itself, like the one on the next slide, and it ranked better than logistic regression on held-out years, so we kept it.
 
-The chart shows what it leans on. Scramble one input and see how much worse the forecast gets. The latest share matters most, about five times the next input.
+Third, no automatic selection. The inputs were set before the list test and never changed.
+
+Which inputs matter most? The chart shows what the model leans on. We scramble one input and see how much worse the forecast gets. The latest share matters most, about five times more than the next one.
+
+And each prediction used only data out by month 4, and only older cases whose outcomes were known.
 
 **If asked:**
 
-- settings were tuned inside the earlier cases, keeping each investigation together. Month 4 was chosen with the held-out accuracy in view, so months 6 and 8 are checks. Share just before the duty is the share in the six months before it, against the pre-duty level; the report calls it the pre-case rush.
+- If asked how it was tuned: the number of trees was tuned on the older cases only, keeping each investigation together. The other settings were fixed by hand.
+- If asked about the trade commission's vote: it's an input, but at month 4 it isn't public yet in any case. It only matters at later months.
+- If asked why month 4: we chose it after seeing the test accuracy, so months 6 and 8 are our checks.
+- If asked what share just before the duty means: the share in the six months before the duty, compared with its earlier level. The report calls it the pre-case rush.
 
 ### Slide 10. What the model hands the analyst.
 
-*about 0:46*
+*about 1:00*
 
-So what does the model actually give the analyst? This is its real output for January 2025. Thirty-six declines were on the list. The model sorts them by its chance that each one stays down, and the analyst checks the top seven.
+What the model hands the analyst: its real output for January 2025.
 
-Each row is a product from a country: how far its share has fallen, and the model's chance it stays down. The last column is where the biggest-drop rule would put it. Five of the model's top seven are 20th or lower on that rule, so the model isn't just picking the deepest falls.
+That month, 36 declines were on the list. The model sorted them, and the analyst checks the top fifth, about seven.
+
+Each row is one product from one country. You see how far its share has fallen, and the model's chance it doesn't come back. The last column is where the biggest-drop rule would put it. Brazil's ferrosilicon is on twice because it is two product codes.
+
+Five of the model's top seven are 20th or lower on that rule. Why, if the latest share matters most? Once a share is below about 60 percent of its earlier level, falling further barely changes the model's answer. Then the case and the market decide the order.
 
 Row two is epoxy resins from Taiwan. Let's follow it.
 
 **If asked:**
 
-- the chances run about 6 points high on average (report Appendix K), so the analyst uses the order, not the number. Brazil's ferrosilicon appears twice because it is two eight-digit product codes. Ten relationships had no imports at all, so they tie for first on the biggest drop.
-- If asked why those 0% rows aren't all at the top: below about 60 percent of the pre-duty share, the model's chance of coming back is roughly flat, so other inputs set the order (backup).
+- If asked about the chances: they run about 6 points high on average (report Appendix K). So the analyst uses the order, not the exact number.
+- If asked about the 0% rows: ten declines had no imports in the latest three months, so they tie for first on biggest drop.
 
-### Slide 11. Later: Taiwan had not recovered.
+### Slide 11. Later: Taiwan had not come back.
 
-*about 0:44*
+*about 0:53*
 
-Row two: epoxy resins from Taiwan, under a duty from September 2024. In red is what the analyst could see in January: Taiwan's share was down to 42 percent of its own pre-duty share. The biggest-drop rule had it 20th, so it wouldn't be checked; the model had it 2nd.
+This is row two, epoxy resins from Taiwan. The duty started in September 2024.
 
-In grey is what came later. By month 18, March 2026, Taiwan's share was 26 percent of its earlier level. It never recovered. Of the model's top seven that month, six had not recovered.
+The red line is what the analyst could see in January. Census runs two months behind, so the data stops at month 2. Taiwan's share had been sliding even before the duty. By then it was 42 percent of its level a year and a half before. The biggest-drop rule ranked it 20th, so it wouldn't get checked. The model ranked it 2nd.
 
-But one month can't tell us which order is better. For that we need every month.
+The grey line is what happened next. By month 18, March 2026, Taiwan was at 26 percent. It had not come back, like five others in the model's top seven that month.
 
-**If asked:**
-
-- 42 percent is 4.4 percent of these imports, against 10.3 percent before; it is 42 percent of Taiwan's earlier share, not of U.S. imports.
-
-### Slide 12. The model's picks: 82% did not recover.
-
-*about 0:52*
-
-Now across all 44 monthly lists from 2020 to 2025. Every prediction used only earlier cases whose outcomes were already public. Each month the analyst checks a fifth of the list, about 187 checks in all. Then we look at month 18: had each checked relationship recovered or not?
-
-In the model's order, 82 percent of the checks went to relationships that had not recovered. With the biggest drop first, 70 percent. In random order, 62 percent, which is just the share of all relationships that didn't recover.
-
-So with the same 187 checks, the model finds about 22 more lasting declines than the biggest-drop rule. The difference is 12 points, with a 90 percent interval of 3.9 to 15.7.
+But one month doesn't prove the model is better. For that, we need every month.
 
 **If asked:**
 
-- it holds when the analyst checks 10 or 30 percent, at months 6 and 8 (88 against 76, 89 against 81), and without the largest case. A random forest and two linear models give 81 to 84 percent (backup).
+- If asked what 42 percent means: Taiwan went from 10.3 percent of these imports to 4.4 percent. That's 42 percent of its old share, not 42 percent of all U.S. imports.
 
-### Slide 13. What this means.
+### Slide 12. The model's picks: 82% did not come back.
 
-*about 0:59*
+*about 1:15*
 
-Three things to take away.
+Now every month, not just one. We ran this on 44 monthly lists, from 2020 to 2025.
 
-First, after these duties, the drop is mostly real. More than half of named countries fell and hadn't come back 18 months later.
+Each month, the analyst checks the top fifth of the list. That's about 187 checks in total. Then we wait until month 18 and ask: did each checked decline come back?
 
-Second, if you're watching these markets, at month 4 the model's list finds more lasting declines than simply checking the biggest drops.
+This is precision. We score the top of the list, because that's all the analyst acts on.
 
-Third, the limits. We haven't tested this with working analysts, and how many they can check is our assumption. The model predicts a country's recovery in a product, not whether one supplier survives.
+With the model's order, 82 percent of the checks found declines that had not come back by month 18. With biggest drop first, 70 percent. With a random order, 62 percent, the rate for all the declines on these lists.
 
-Next, on November 15 we froze a ranking of 197 relationships whose outcomes weren't known yet. One month's list, 13 relationships, already had its outcome month public, so the other 184 are the real test, scored as Census releases the data: the first list in December, the last in early 2028. Thank you.
+The line shows the same at every share the analyst might check, from 5 percent of the list to half of it.
+
+So with the same 187 checks, the model finds about 22 more lasting declines. The gap is 12 points. Our 90 percent range for it runs from 3.9 to 15.7, so it is clearly above zero. It also holds at months 6 and 8, and without the biggest investigation.
+
+**If asked:**
+
+- If asked for those numbers: month 6, 88 against 76. Month 8, 89 against 81. Without aluminum extrusions in 2024, 14 countries and nearly half the pairs, 89 against 77. We added that last check after seeing the first results.
+- If asked whether you chose things with the test years in view: yes. Month 4 and boosting were picked with these years' accuracy in view. That's why the frozen forecast on the last slide matters. It's the first test on outcomes nobody has seen yet.
+- If asked whether the fall cutoff matters: with a cutoff of 10 or 30 percent instead of 20, the outcome shares barely move (backup). We did not rerun the lists with other cutoffs.
+- If asked why 62 here and 57 on slide 7: different groups. 57 is all 380 cases, including ones that never fell. 62 is the declines on the 2020 to 2025 lists, counted one product at a time.
+
+### Slide 13. Four models, one answer.
+
+*about 1:21*
+
+Four models, one answer. So is it the model? We tried four, on the same inputs and the same years.
+
+Same score as before: checking the top fifth of each list, how many had not come back. Gradient boosting gets 82 percent. A random forest, 84. Two kinds of regression, 82 and 81. None differs from boosting beyond its 90 percent range. Why boosting, when the forest scored a bit higher? We fixed boosting before the list test, from its accuracy on held-out years, and the 1.4-point gap is inside the uncertainty.
+
+Where the gain comes from: on the right, our model, adding one group of inputs at a time. The market before and the case alone get 71, about the same as biggest drop first. Add the latest share, and it jumps to 83. Adding the rest of the fall so far, which is our full model, gives 82. No better.
+
+So in our model, the jump comes from adding the latest share to the case and the market. Either one alone only matches the simple rule.
+
+So the choice of model doesn't change what the analyst gets. The inputs do.
+
+**If asked:**
+
+- If asked for AUC: 0.795 for boosting, 0.791 for the random forest, 0.75 for the two regressions.
+- If asked whether the split holds for every model: no. A logistic regression gets 79 from the case and the market alone. How the gain splits depends on the model. What holds for all four is that they beat the rule.
+- If asked why the share just before the duty ranks second on slide 9 but its group adds nothing here: they answer different questions. Scrambling one input shows what the model uses. Adding a group shows what it adds beyond the others, and that group overlaps with them.
+- If asked why keep all 23 inputs: we fixed them before testing. This breakdown came afterwards, as a check. Dropping inputs after seeing it would be tuning to the answer.
+- If asked whether the latest share alone is a model: it's the biggest-drop rule, sorting by the latest share. A model given only the latest share and the month sorts each list the same way.
+
+### Slide 14. What this means.
+
+*about 1:11*
+
+What this means. Three things.
+
+First, mostly real, not borrowed. 57 percent of cases fell and had not come back by month 18.
+
+Second, at month 4, use the model's list. 82 percent of its picks had not come back, against 70 percent for biggest drop first. That's about 4 in 5 of its picks, against 7 in 10.
+
+Third, not yet tested with analysts. We assumed 1 in 5 checked, and the model's lead holds from 5 to 50 percent. And we predict a country's recovery in a product, not whether one company survives. The list fits an importer's analyst, and anyone watching all U.S. imports. Neither has tried it yet.
+
+Next: on November 15 we froze a forecast of 197 declines whose outcomes aren't known yet. We'll score it as new data comes out, from December 2026 to early 2028. Thank you.
+
+We'd be glad to take your questions. And one for you: who would you hand this list to?
+
+**If asked:**
+
+- If asked how many get scored: 184. One month's list, 13 declines, already had its outcome public when we froze it.
 
 ---
 
-## Questions, and the backup slide that answers each
+## Questions, and the slide that answers each
 
-| question | backup slide |
+| question | slide |
 | --- | --- |
-| What does a term mean? | 15. Terms we use. |
-| Why gradient boosting and not another model? | 16. Other models give the same answer. |
-| What could the analyst see in January, before the outcome? | 19. Taiwan, January 2025: what the analyst saw. |
+| What does a term mean? | 16. Terms we use. |
+| Why gradient boosting and not another model? | 13. Four models, one answer. |
+| What could the analyst see in January, before the outcome? | 11. Later: Taiwan had not come back. |
 | Why a fifth? What if the fall cutoff moves? | 17. A different cutoff, the same answer. |
 | Why aren't the no-import rows at the top of the list? | 18. Below 60%, how far it fell matters little. |
-| What if the analyst can check more, or fewer? | 20. Review these first: 82% stayed down. |
-| How accurate is the model, and when does it start to work? | 21. By month 4, the forecast ranks them better. |
-| What happens when the trade commission lifts the duty? | 22. Losses persist in cases that become orders. |
-| How did you get from the notices to 502 cases? | 23. From 10,730 notices to 502 cases. |
-| How exactly is the comparison built? | 24. How we measure it, product by product. |
-| Do importers actually change suppliers? | 25. Buyers respond to duties, but slowly. |
-| Did copper's total really come back? | 26. Copper's total imports came back. |
-| How much of copper did the duty cover? | 27. But most copper was outside this duty. |
-| What about inflation, and the other data checks? | 28. What the checks confirmed. |
-| Presentation 1 feedback: the unusual-month score | 29. How we spot an unusual month. |
-| Presentation 1 feedback: dollars against quantity | 30. Dollars alone can fool you. |
+| How do the model's picks differ from the biggest drops? | 19. Two ways to pick 7 of 36. |
+| What if the analyst can check more, or fewer? | 12. The model's picks: 82% did not come back. |
+| How accurate is the model, and when does it start to work? | 20. By month 4, the forecast ranks them better. |
+| What happens when the trade commission lifts the duty? | 21. Where duties were lifted, no lasting fall. |
+| How did you get from the notices to 502 cases? | 22. From 10,730 notices to 502 cases. |
+| How exactly is the comparison built? | 23. How we measure it, product by product. |
+| Do importers actually change suppliers? | 24. Buyers respond to duties, but slowly. |
+| Did copper's total really come back? | 25. Copper's total imports came back. |
+| How much of copper did the duty cover? | 26. But most copper was outside this duty. |
+| What about inflation, and the other data checks? | 27. What the checks confirmed. |
+| Presentation 1 feedback: the unusual-month score | 28. How we spot an unusual month. |
+| Presentation 1 feedback: dollars against quantity | 29. Dollars alone can fool you. |

@@ -51,3 +51,34 @@ its outcome month was already public when the forecast was frozen.
 Score the original frozen forecast as planned. The corrected ranking is a sensitivity check: when the
 outcomes arrive, it can be scored with the same rule to show whether the flag error changed the
 result. It was made after the fix and is not a pre-registered forecast.
+
+## First interim score, 2026-12-10
+
+Census released October 2026 imports on 2026-12-08. That is month 18 for the August 2025 queue, the
+first queue in the test, so it resolved. The September and October 2026 months were harvested, the
+decision-time outcomes were refreshed with `measure/build_decision_stacks.py`, and the unchanged
+`frozen_forecast_check.py` was run on them. Nothing was refitted, and the frozen file still matches
+its fingerprint.
+
+| ranking | not back among reviewed | 90 percent range |
+| --- | --- | --- |
+| frozen forecast | 100 percent | 100 to 100 |
+| latest share | 68.7 percent | 68.7 to 100 |
+| random order (the queue's own rate) | 67.6 percent | 50.0 to 72.2 |
+
+Forecast minus latest share: +31.3 points, range 0.0 to 31.3. One queue of 37 relationships, about 7.4
+reviews at the top fifth, 9 cases in only 3 investigation groups, most of them corrosion-resistant
+steel. Many relationships sit at a latest share of zero, so the latest-share ranking ties them and
+shares the reviews. This is interim: the ranges come from resampling 3 groups and mean little. The
+final result is the run in which every queue is resolved (the last month 18 falls in 2027).
+
+Kept so the reported numbers still reproduce:
+- The committed `recovery_pairs_decision_fall20.csv` and the other files the refresh writes were
+  restored byte for byte. The refreshed outcomes are kept apart as
+  `results/frozen_check/recovery_pairs_decision_fall20_through_2026-10.csv`. Every relationship
+  already resolved in the committed file (2,550) is identical in it; 91 censored relationships
+  resolved and 23 rows are new.
+- The new months sit in `panel/hs10/post_freeze/` and `panel/hs8/post_freeze/`, outside the folders
+  the pipeline reads, so `run_all.py` still uses data through August 2026.
+- To rescore, move the post-freeze months back, rebuild the decision stacks, run the check, and
+  restore the committed files.

@@ -1,6 +1,13 @@
-pandas
-numpy
-statsmodels>=0.14
-matplotlib
-scikit-learn
-pyarrow
+# Versions the reported results were produced with (Python 3.12.4)
+pandas==2.2.2
+numpy==1.26.3
+scipy==1.13.1
+statsmodels==0.14.2
+scikit-learn==1.4.2
+pyarrow==14.0.2
+matplotlib==3.8.4
+markdown==3.4.1
+pytest==7.4.4
+# only for rebuilding the slide decks
+python-pptx==1.0.2
+pillow==10.3.0
